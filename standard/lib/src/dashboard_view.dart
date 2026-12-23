@@ -54,7 +54,6 @@ class DashboardView extends StatelessWidget {
                   : '${plural(taskCount, 'rzecz czeka', 'rzeczy czekają', 'rzeczy czeka')} na Ciebie',
               lead: first.dashboard.day,
               drawing: first.dashboard.drawing,
-              initial: first.person.name()[0],
               children: const [],
             ),
             width: width,

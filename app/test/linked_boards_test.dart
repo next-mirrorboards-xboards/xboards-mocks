@@ -27,6 +27,11 @@ class _OpenedApp {
   MockSession get session => MockScope.of(tester.element(find.byType(MocksMenu)));
   String get boardId => session.boards!.current.id;
 
+  Future<void> openPeople() async {
+    await tester.tap(find.byType(IdentityButton));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> tap(String label) async {
     final target = find.ancestor(of: find.textContaining(label), matching: find.byType(Pressable)).first;
     await tester.ensureVisible(target);
@@ -69,16 +74,34 @@ void main() {
     await app.tap('Kancelaria');
     expect(app.boardId, 'xnotariat');
 
-    await app.tap('Oglądasz jako');
+    await app.openPeople();
     await app.tap('Tomek');
     expect(app.boardId, 'xestates');
     expect(app.session.person.id, 'tomek');
 
-    await app.tap('Oglądasz jako');
+    await app.openPeople();
     await app.tap('Irena');
     expect(app.boardId, 'xestates');
     await app.tap('Kancelaria');
     expect(app.session.person.id, 'irena');
+  });
+
+  testWidgets('Wybór osoby: każda jest raz, a dotknięcie obok zamyka okienko', (tester) async {
+    final app = await _OpenedApp.open(tester, boardId: 'xestates', personId: 'julia');
+    final panel = find.byType(PeoplePanel);
+
+    await app.openPeople();
+    expect(find.descendant(of: panel, matching: find.text('Julia')), findsOneWidget);
+    expect(find.descendant(of: panel, matching: find.text('Irena')), findsOneWidget);
+
+    await app.tap('Co wypróbować');
+    expect(find.descendant(of: panel, matching: find.text('Irena')), findsNothing);
+    await app.tap('Wróć do osób');
+
+    await tester.tapAt(tester.getBottomRight(find.byType(MocksApp)) - const Offset(4, 4));
+    await tester.pumpAndSettle();
+    expect(panel, findsNothing);
+    expect(app.session.person.id, 'julia');
   });
 
   testWidgets('„Od nowa” zaczyna obie tablice, a osoba zostaje', (tester) async {

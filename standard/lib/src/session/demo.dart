@@ -1,3 +1,4 @@
+import 'demo_act.dart';
 import 'mock_session.dart';
 
 /// Gotowa opowieść: ten sam proces widziany po kolei oczami różnych osób, także na różnych tablicach.
@@ -17,8 +18,12 @@ class DemoStep {
     required this.title,
     required this.text,
     required this.show,
+    this.acts = _noActs,
     this.finish,
+    this.isOnPhone = false,
   });
+
+  static List<DemoAct> _noActs(MockSession session) => const [];
 
   final String boardId;
   final String personId;
@@ -30,7 +35,14 @@ class DemoStep {
   /// Otwiera ekran, o którym mówi ten krok.
   final void Function(MockSession session) show;
 
-  /// To, co osoba robi na końcu kroku. Brak znaczy, że tylko patrzy.
+  /// Ruchy, które widać w trakcie odtwarzania. Lista zależy od danych, na przykład od wolnych terminów.
+  final List<DemoAct> Function(MockSession session) acts;
+
+  /// Osoba patrzy na telefon, więc na dużym ekranie też widać telefon.
+  final bool isOnPhone;
+
+  /// Skutek całego kroku, na którym opiera się następny. Działa bez ekranu, więc krok można też przeskoczyć.
+  /// Brak znaczy, że osoba tylko patrzy.
   final void Function(MockSession session)? finish;
 }
 
@@ -45,6 +57,15 @@ class DemoRun {
   bool isPlaying;
 
   DemoStep get step => demo.steps[index];
+
+  /// Od poprzedniego kroku zmieniła się osoba, więc trzeba ją przedstawić.
+  bool get hasNewPerson {
+    if (isFirst) {
+      return true;
+    }
+    final before = demo.steps[index - 1];
+    return before.personId != step.personId || before.boardId != step.boardId;
+  }
 
   /// W menu są wtedy tylko osoby z opowieści, bo pozostałe nie mają w niej żadnych danych.
   bool isInStory(String boardId, String personId) =>

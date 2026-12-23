@@ -4,7 +4,7 @@ import 'components/buttons.dart';
 import 'theme/mock_theme.dart';
 import 'theme/palette.dart';
 
-/// Przycisk na ciemnym tle menu i dema: jasny, gdy jest najważniejszy, a poza tym sam napis.
+/// Przycisk na ciemnym tle dema: jasny, gdy jest najważniejszy, a poza tym sam napis.
 class BarButton extends StatelessWidget {
   const BarButton(this.label, this.onPressed, {this.isMain = false, super.key});
 

@@ -1,6 +1,7 @@
 import '../theme/mock_icon.dart';
 import 'dashboard.dart';
 import 'mock_page.dart';
+import 'mock_team.dart';
 
 /// Osoba, której oczami ogląda się makietę. Wszystkie osoby pracują na tych samych danych.
 class MockPerson {
@@ -8,6 +9,7 @@ class MockPerson {
     required this.id,
     required this.name,
     required this.role,
+    required this.team,
     required this.tabs,
     required this.hints,
     required this.sees,
@@ -26,6 +28,7 @@ class MockPerson {
   /// Funkcja, bo imię może zależeć od tego, co makieta właśnie pokazuje.
   final String Function() name;
   final String role;
+  final MockTeam team;
 
   /// Główne ekrany. Pierwszy jest początkiem.
   final List<MockTab> tabs;

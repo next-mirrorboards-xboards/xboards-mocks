@@ -22,7 +22,28 @@ Future<void> _startDemo(WidgetTester tester, Size window) async {
   addTearDown(tester.view.reset);
   await tester.pumpWidget(const MocksApp());
   final isPhone = FrameLayout.of(window.width) == FrameLayout.phone;
-  await _tap(tester, isPhone ? 'Demo' : 'Obejrzyj demo');
+  await _tapQuickly(tester, isPhone ? 'Demo' : 'Obejrzyj demo');
+}
+
+/// Naciska, nie czekając na koniec ruchu, bo trwające demo rusza się cały czas.
+Future<void> _tapQuickly(WidgetTester tester, String label) async {
+  await tester.tap(find.ancestor(of: find.text(label), matching: find.byType(Pressable)).first);
+  await tester.pump();
+  await tester.pump();
+}
+
+Future<void> _startPausedDemo(WidgetTester tester, Size window) async {
+  await _startDemo(tester, window);
+  await _tapQuickly(tester, 'Zatrzymaj');
+  await tester.pumpAndSettle();
+}
+
+/// Przepuszcza czas małymi krokami, tak jak kolejne klatki obrazu.
+Future<void> _playFor(WidgetTester tester, Duration time) async {
+  const frame = Duration(milliseconds: 40);
+  for (var passed = Duration.zero; passed < time; passed += frame) {
+    await tester.pump(frame);
+  }
 }
 
 OpenBoards _boardsIn(WidgetTester tester) => MockScope.of(tester.element(find.byType(MocksMenu))).boards!;
@@ -37,7 +58,7 @@ void main() {
 
   for (final MapEntry(key: name, value: window) in checkedWindows.entries) {
     testWidgets('Demo prowadzi od pustej tablicy do podpisanego aktu: $name', (tester) async {
-      await _startDemo(tester, window);
+      await _startPausedDemo(tester, window);
 
       for (final step in saleDemo.steps) {
         final boards = _boardsIn(tester);
@@ -62,7 +83,7 @@ void main() {
   }
 
   testWidgets('Na początku dema nie ma przykładów ani osób spoza opowieści', (tester) async {
-    await _startDemo(tester, checkedWindows['telefon']!);
+    await _startPausedDemo(tester, checkedWindows['telefon']!);
 
     expect(_textIn(tester), contains('Na dziś wszystko zrobione'));
     await _tap(tester, 'Sprzedaż');
@@ -74,7 +95,7 @@ void main() {
   });
 
   testWidgets('Krok wygląda tak samo po cofnięciu i po klikaniu w ekran', (tester) async {
-    await _startDemo(tester, checkedWindows['telefon']!);
+    await _startPausedDemo(tester, checkedWindows['telefon']!);
     for (var step = 0; step < 4; step += 1) {
       await _tap(tester, 'Dalej');
     }
@@ -86,15 +107,41 @@ void main() {
     expect(_textIn(tester), before);
   });
 
-  testWidgets('Demo odtwarza się samo i daje się zatrzymać', (tester) async {
-    await _startDemo(tester, checkedWindows['telefon']!);
-    await _tap(tester, 'Odtwarzaj');
-    await tester.pump(DemoPanel.stepTime);
-    await tester.pumpAndSettle();
-    expect(_boardsIn(tester).demoRun!.index, 1);
+  for (final name in ['telefon', 'komputer']) {
+    testWidgets('Demo samo przechodzi wszystkie kroki, a palec znajduje każdy przycisk: $name', (tester) async {
+      await _startDemo(tester, checkedWindows[name]!);
 
-    await _tap(tester, 'Zatrzymaj');
-    await tester.pump(DemoPanel.stepTime * 2);
-    expect(_boardsIn(tester).demoRun!.index, 1);
+      for (final (index, step) in saleDemo.steps.indexed) {
+        final boards = _boardsIn(tester);
+        expect(boards.demoRun!.index, index, reason: step.title);
+        expect(boards.session.person.id, step.personId, reason: step.title);
+
+        final longest = DemoStage.timeOf(boards.demoRun!, boards.session) * 1.5;
+        for (var passed = Duration.zero; passed < longest; passed += const Duration(milliseconds: 200)) {
+          await _playFor(tester, const Duration(milliseconds: 200));
+          expect(tester.takeException(), isNull, reason: step.title);
+          if (_boardsIn(tester).demoRun!.index != index) {
+            break;
+          }
+        }
+      }
+      expect(_boardsIn(tester).demoRun!.isLast, isTrue);
+      expect(find.text('Puść od nowa'), findsOneWidget);
+    });
+  }
+
+  testWidgets('Dotknięcie ekranu zatrzymuje demo, a przycisk puszcza je dalej', (tester) async {
+    await _startDemo(tester, checkedWindows['telefon']!);
+    await _playFor(tester, DemoStage.introTime);
+    await tester.tapAt(tester.getCenter(find.byType(MockScreens)));
+    await tester.pumpAndSettle();
+    expect(_boardsIn(tester).demoRun!.isPlaying, isFalse);
+
+    await _playFor(tester, const Duration(seconds: 12));
+    expect(_boardsIn(tester).demoRun!.index, 0);
+
+    await _tapQuickly(tester, 'Odtwarzaj');
+    await _playFor(tester, const Duration(seconds: 12));
+    expect(_boardsIn(tester).demoRun!.index, greaterThan(0));
   });
 }

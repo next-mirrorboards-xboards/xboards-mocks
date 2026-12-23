@@ -52,10 +52,17 @@ których druga tablica jeszcze nie ma. Tablica, do której można wejść, dodaj
 Każda osoba podaje w `dashboard` swój `Dashboard`: zadania od najpilniejszego i najważniejsze liczby. Skróty do
 zakładek dodaje ramka. Osoba z kilku tablic ma jeden pulpit, na którym jest wszystko razem.
 
+## Wybór osoby
+
+Kółko z imieniem w menu otwiera okienko ze wszystkimi osobami. Każda osoba podaje w `team` swój `MockTeam`: nazwę
+i kolor. Osoby z tym samym zespołem stoją razem, także gdy pochodzą z różnych tablic.
+
 ## Demo
 
 `Demo` to lista kroków `DemoStep`: czyimi oczami patrzymy, co pokazać (`show`) i co się dzieje, zanim pokażemy
-następny krok (`finish`). Każda tablica opisuje swoją część w `lib/demo.dart`, a `app/lib/sale_demo.dart` składa je
+następny krok (`finish`). Demo leci samo: `acts` to ruchy, które widoczny palec wykonuje na prawdziwych ekranach
+(`DemoTap` naciska przycisk z podanym napisem, `DemoType` pisze w polu). Gdy zmieni się osoba, demo ją przedstawia,
+a krok z `isOnPhone` pokazuje telefon. Dotknięcie ekranu zatrzymuje demo. Każda tablica opisuje swoją część w `lib/demo.dart`, a `app/lib/sale_demo.dart` składa je
 w całość. Przed każdym krokiem tablice ruszają od pustych i powtarzają wcześniejsze kroki, więc `Wstecz` i klikanie
 w ekrany niczego nie psują.
 

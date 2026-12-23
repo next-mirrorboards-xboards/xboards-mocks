@@ -71,6 +71,12 @@ class Palette {
   static const barInk = Color(0xfff5f2fc);
   static const barMark = Color(0xffffd45e);
 
+  /// Kółka z inicjałem. Litera jest w nich zawsze ciemna.
+  static const teamYellow = Color(0xffffd45e);
+  static const teamBlue = Color(0xffbcd3ff);
+  static const teamGreen = Color(0xffb9e3cb);
+  static const newsDot = Color(0xffe5484d);
+
   /// Papier nie zmienia koloru z motywem.
   static const paper = Color(0xfffffdf5);
   static const paperInk = Color(0xff241f33);

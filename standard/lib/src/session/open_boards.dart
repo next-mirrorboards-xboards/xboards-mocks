@@ -133,7 +133,7 @@ class OpenBoards extends ChangeNotifier {
 
   /// Pokazuje krok dema. Wszystko dzieje się od pustych tablic, więc krok wygląda zawsze tak samo,
   /// nawet gdy ktoś po drodze klikał w ekrany albo się cofnął.
-  void showDemoStep(int index, {bool isPlaying = false}) {
+  void showDemoStep(int index, {required bool isPlaying}) {
     final steps = demo!.steps;
     _sessions = _startAll(isEmpty: true);
 
@@ -159,10 +159,14 @@ class OpenBoards extends ChangeNotifier {
     return session;
   }
 
-  void setDemoPlaying(bool isPlaying) {
-    demoRun!.isPlaying = isPlaying;
+  /// Zatrzymuje demo na tym, co właśnie widać.
+  void pauseDemo() {
+    demoRun!.isPlaying = false;
     notifyListeners();
   }
+
+  /// Rusza dalej od początku kroku, bo ktoś mógł w międzyczasie coś kliknąć.
+  void playDemo() => showDemoStep(demoRun!.index, isPlaying: true);
 
   /// Kończy demo i wraca na pulpit, do zwykłej makiety z przykładami.
   void endDemo() {

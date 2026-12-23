@@ -1,20 +1,16 @@
 import 'package:flutter/widgets.dart';
 
-import 'board_mock.dart';
 import 'components/buttons.dart';
 import 'frame.dart';
-import 'menu_parts.dart';
-import 'session/mock_person.dart';
+import 'identity_button.dart';
+import 'people_panel.dart';
 import 'session/mock_session.dart';
 import 'session/open_boards.dart';
 import 'theme/mock_icon.dart';
 import 'theme/mock_theme.dart';
 import 'theme/palette.dart';
 
-/// Osoba razem z tablicą, na której się ją ogląda.
-typedef _Seat = ({BoardMock board, MockPerson person});
-
-/// Jedno ciemne menu nad wszystkimi tablicami: kto patrzy, na którą tablicę, i demo.
+/// Jeden pasek nad wszystkimi tablicami: kto patrzy, na którą tablicę, i demo.
 /// Należy do makiety, a nie do aplikacji.
 class MocksMenu extends StatefulWidget {
   const MocksMenu({required this.layout, required this.onRestart, super.key});
@@ -27,330 +23,222 @@ class MocksMenu extends StatefulWidget {
 }
 
 class _MocksMenuState extends State<MocksMenu> {
-  bool _isOpen = false;
+  final _panel = OverlayPortalController();
 
-  static const _identityWidth = 330.0;
+  static const _identityWidth = 250.0;
 
-  void _toggle() => setState(() => _isOpen = !_isOpen);
-
-  void _lookAs(OpenBoards boards, _Seat seat) {
-    boards.lookAs(seat.board, seat.person);
-    setState(() => _isOpen = false);
+  void _toggle(OpenBoards boards) {
+    if (boards.demoRun?.isPlaying ?? false) {
+      boards.pauseDemo();
+    }
+    setState(_panel.toggle);
   }
+
+  void _close() => setState(_panel.hide);
+
+  @override
+  Widget build(BuildContext context) => OverlayPortal.overlayChildLayoutBuilder(
+    controller: _panel,
+    overlayChildBuilder: (context, info) {
+      final menuBottom = MatrixUtils.transformPoint(info.childPaintTransform, Offset(0, info.childSize.height)).dy;
+
+      return Padding(
+        padding: EdgeInsets.only(top: menuBottom),
+        child: PeoplePanel(layout: widget.layout, onClose: _close, onRestart: widget.onRestart),
+      );
+    },
+    child: _bar(context),
+  );
+
+  Widget _bar(BuildContext context) {
+    final boards = MockScope.of(context).boards!;
+    final isPhone = widget.layout == FrameLayout.phone;
+
+    final identity = IdentityButton(isOpen: _panel.isShowing, onPressed: () => _toggle(boards));
+    final places = boards.boards.length > 1 ? _PlaceSwitch(hasIcons: widget.layout == FrameLayout.desktop) : null;
+    final demoButton = boards.demo == null || boards.demoRun != null
+        ? null
+        : _DemoButton(isPhone ? 'Demo' : 'Obejrzyj demo', () => boards.showDemoStep(0, isPlaying: true));
+
+    return Container(
+      decoration: BoxDecoration(
+        color: context.palette.card,
+        border: Border(bottom: BorderSide(color: context.palette.line)),
+      ),
+      padding: EdgeInsets.fromLTRB(10, 8 + MediaQuery.paddingOf(context).top, 10, 8),
+      child: isPhone
+          ? Column(
+              spacing: 8,
+              children: [
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(child: identity),
+                    ?demoButton,
+                  ],
+                ),
+                ?places,
+              ],
+            )
+          : Row(
+              spacing: 12,
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: _identityWidth),
+                      child: identity,
+                    ),
+                  ),
+                ),
+                if (places != null) SizedBox(width: widget.layout == FrameLayout.desktop ? 450 : 340, child: places),
+                Expanded(
+                  child: Align(alignment: Alignment.centerRight, child: demoButton),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+typedef _Place = ({String label, MockIcons icon, bool hasNews, VoidCallback open});
+
+/// Jeden przełącznik: pulpit osoby, a po nim wszystkie tablice. Jasny wskaźnik przesuwa się pod wybrane miejsce.
+class _PlaceSwitch extends StatelessWidget {
+  const _PlaceSwitch({required this.hasIcons});
+
+  /// Na wąskim oknie zostają same napisy.
+  final bool hasIcons;
 
   @override
   Widget build(BuildContext context) {
     final session = MockScope.of(context);
     final boards = session.boards!;
-    final isPhone = widget.layout == FrameLayout.phone;
+    final hasMotion = !MediaQuery.disableAnimationsOf(context);
 
-    final hasBoards = boards.boards.length > 1;
-    final demoButton = boards.demo == null || boards.demoRun != null
-        ? null
-        : BarButton(isPhone ? 'Demo' : 'Obejrzyj demo', () => boards.showDemoStep(0), isMain: true);
+    final places = <_Place>[
+      (label: 'Pulpit', icon: MockIcons.home, hasNews: false, open: boards.openDashboard),
+      for (final board in boards.boards)
+        (
+          label: board.shortName,
+          icon: board.icon,
+          hasNews: board != boards.current && boards.hasNews(board, session.person),
+          open: () => boards.openBoard(board, from: session.person),
+        ),
+    ];
+    final currentIndex = boards.isAtDashboard ? 0 : boards.boards.indexOf(boards.current) + 1;
 
     return Container(
-      color: context.palette.bar,
-      padding: EdgeInsets.fromLTRB(6, 5 + MediaQuery.paddingOf(context).top, 8, 5),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: context.palette.off, borderRadius: BorderRadius.circular(25)),
+      child: Stack(
         children: [
-          if (isPhone) ...[
-            Row(
-              children: [
-                Expanded(child: _identity(session, boards)),
-                ?demoButton,
-              ],
-            ),
-            if (hasBoards)
-              Row(children: [for (final tab in _tabs(session, boards, isNarrow: true)) Expanded(child: tab)]),
-          ] else
-            Row(
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: _identityWidth),
-                  child: _identity(session, boards),
+          Positioned.fill(
+            child: AnimatedAlign(
+              alignment: Alignment(currentIndex / (places.length - 1) * 2 - 1, 0),
+              duration: Duration(milliseconds: hasMotion ? 260 : 0),
+              curve: Curves.easeOutCubic,
+              child: FractionallySizedBox(
+                widthFactor: 1 / places.length,
+                heightFactor: 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: context.palette.card,
+                    borderRadius: BorderRadius.circular(21),
+                    boxShadow: context.palette.lift,
+                  ),
                 ),
-                const SizedBox(width: 16),
-                Expanded(child: Wrap(children: [if (hasBoards) ..._tabs(session, boards, isNarrow: false)])),
-                ?demoButton,
-              ],
+              ),
             ),
-          if (_isOpen) _people(session, boards),
+          ),
+          Row(
+            children: [
+              for (final (index, place) in places.indexed)
+                Expanded(
+                  child: _PlaceTab(place, isCurrent: index == currentIndex, hasIcon: hasIcons),
+                ),
+            ],
+          ),
         ],
       ),
     );
   }
+}
 
-  /// Pulpit osoby, a po nim wszystkie tablice.
-  List<Widget> _tabs(MockSession session, OpenBoards boards, {required bool isNarrow}) => [
-    _MenuTab(
-      label: 'Pulpit',
-      icon: MockIcons.home,
-      isCurrent: boards.isAtDashboard,
-      isNarrow: isNarrow,
-      onPressed: boards.openDashboard,
-    ),
-    for (final board in boards.boards)
-      _MenuTab(
-        label: board.shortName,
-        icon: board.icon,
-        isCurrent: !boards.isAtDashboard && board == boards.current,
-        hasNews: board != boards.current && boards.hasNews(board, session.person),
-        isNarrow: isNarrow,
-        onPressed: () => boards.openBoard(board, from: session.person),
-      ),
-  ];
+class _PlaceTab extends StatelessWidget {
+  const _PlaceTab(this.place, {required this.isCurrent, required this.hasIcon});
 
-  Widget _identity(MockSession session, OpenBoards boards) {
-    final newsCount = _groups(boards).expand((group) => group.seats).where((seat) => _hasNews(boards, seat)).length;
+  final _Place place;
+  final bool isCurrent;
+  final bool hasIcon;
 
-    return Semantics(
-      expanded: _isOpen,
-      child: Pressable(
-        onPressed: _toggle,
-        radius: 12,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Row(
-            spacing: 10,
-            children: [
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Oglądasz jako:', style: bodyFont(14, color: Palette.barInk, height: 1.25)),
-                    Text(
-                      '${session.person.name()}, ${session.person.role}',
-                      style: bodyFont(17, weight: FontWeight.w700, color: Palette.barInk, height: 1.2),
-                    ),
-                  ],
-                ),
-              ),
-              if (newsCount > 0 && !_isOpen) _NewsMark('nowe: $newsCount'),
-              const MockIcon(MockIcons.down, color: Palette.barInk),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  @override
+  Widget build(BuildContext context) {
+    final color = isCurrent ? context.palette.ink : context.palette.muted;
 
-  /// Najpierw osoby z kilku tablic, każda raz, a potem pozostałe osoby każdej tablicy.
-  List<({String title, List<_Seat> seats})> _groups(OpenBoards boards) {
-    final shared = <_Seat>[];
-    final groups = <({String title, List<_Seat> seats})>[];
-
-    for (final board in boards.boards) {
-      final own = <_Seat>[];
-      for (final person in boards.peopleOn(board)) {
-        if (!boards.isOnManyBoards(person)) {
-          own.add((board: board, person: person));
-        } else if (!shared.any((seat) => seat.person.isSameAs(person))) {
-          shared.add(_seatNearest(boards, person));
-        }
-      }
-      if (own.isNotEmpty) {
-        groups.add((title: board.shortName, seats: own));
-      }
-    }
-    return [if (shared.isNotEmpty) (title: 'Na kilku tablicach', seats: shared), ...groups];
-  }
-
-  /// Osoba z kilku tablic zostaje na tej, która jest otwarta, o ile tam należy.
-  _Seat _seatNearest(OpenBoards boards, MockPerson person) {
-    final mine = boards.boardsOf(person);
-    final board = mine.contains(boards.current) ? boards.current : mine.first;
-    return (board: board, person: boards.sessionOf(board).personOf(person.account)!);
-  }
-
-  Widget _people(MockSession session, OpenBoards boards) {
-    final groups = _groups(boards);
-    final titleStyle = headFont(20, color: Palette.barInk);
-
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
-      child: SingleChildScrollView(
-        primary: false,
-        padding: const EdgeInsets.fromLTRB(6, 6, 6, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 4,
+    return Pressable(
+      onPressed: isCurrent ? null : place.open,
+      isSelected: isCurrent,
+      radius: 21,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 7,
           children: [
-            for (final (:title, :seats) in groups) ...[
-              if (groups.length > 1)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-                  child: Text(title, style: titleStyle),
-                ),
-              Wrap(
-                children: [
-                  for (final seat in seats)
-                    _PersonChip(
-                      seat.person,
-                      isCurrent: identical(seat.person, session.person),
-                      hasNews: _hasNews(boards, seat),
-                      onPressed: () => _lookAs(boards, seat),
-                    ),
-                ],
+            if (hasIcon) MockIcon(place.icon, color: color),
+            Flexible(
+              child: Text(
+                place.label,
+                textAlign: TextAlign.center,
+                style: bodyFont(16, weight: FontWeight.w700, color: color, height: 1.2),
               ),
-            ],
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 2),
-              child: Text('Co wypróbować', style: titleStyle),
             ),
-            for (final hint in session.person.hints)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-                child: Text('• $hint', style: bodyFont(16, color: Palette.barInk)),
+            if (place.hasNews)
+              Semantics(
+                label: 'nowe',
+                child: Container(
+                  width: 9,
+                  height: 9,
+                  decoration: const BoxDecoration(color: Palette.newsDot, shape: BoxShape.circle),
+                ),
               ),
-            Align(alignment: Alignment.centerLeft, child: BarButton('Zacznij od nowa', widget.onRestart)),
           ],
         ),
       ),
     );
   }
-
-  bool _hasNews(OpenBoards boards, _Seat seat) => boards.isOnManyBoards(seat.person)
-      ? boards.boardsOf(seat.person).any((board) => boards.hasNews(board, seat.person))
-      : boards.sessionOf(seat.board).hasNews(seat.person);
 }
 
-/// Przejście na pulpit albo na tablicę.
-class _MenuTab extends StatelessWidget {
-  const _MenuTab({
-    required this.label,
-    required this.icon,
-    required this.isCurrent,
-    required this.isNarrow,
-    required this.onPressed,
-    this.hasNews = false,
-  });
+class _DemoButton extends StatelessWidget {
+  const _DemoButton(this.label, this.onPressed);
 
   final String label;
-  final MockIcons icon;
-  final bool isCurrent;
-
-  /// Na telefonie zakładki dzielą się szerokością, więc zostaje sam napis.
-  final bool isNarrow;
-  final bool hasNews;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isCurrent ? Palette.paperInk : Palette.barInk;
-
-    return Pressable(
-      onPressed: isCurrent ? null : onPressed,
-      isSelected: isCurrent,
-      radius: 14,
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: [
-          Container(
-            constraints: const BoxConstraints(minHeight: 46),
-            padding: EdgeInsets.symmetric(horizontal: isNarrow ? 6 : 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: isCurrent ? Palette.barInk : null,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: 8,
-              children: [
-                if (!isNarrow) MockIcon(icon, color: color),
-                Flexible(
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: bodyFont(16, weight: FontWeight.w700, color: color, height: 1.2),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (hasNews)
-            Positioned(
-              top: 6,
-              right: 6,
-              child: Semantics(
-                label: 'nowe',
-                child: Container(
-                  width: 10,
-                  height: 10,
-                  decoration: const BoxDecoration(color: Palette.barMark, shape: BoxShape.circle),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PersonChip extends StatelessWidget {
-  const _PersonChip(this.person, {required this.isCurrent, required this.hasNews, required this.onPressed});
-
-  final MockPerson person;
-  final bool isCurrent;
-  final bool hasNews;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) => Pressable(
     onPressed: onPressed,
-    isSelected: isCurrent,
-    radius: 12,
+    radius: 25,
     child: Container(
-      constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(color: isCurrent ? Palette.barInk : null, borderRadius: BorderRadius.circular(12)),
+      constraints: const BoxConstraints(minHeight: 50),
+      padding: const EdgeInsets.fromLTRB(14, 8, 18, 8),
+      decoration: BoxDecoration(color: Palette.barMark, borderRadius: BorderRadius.circular(25)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 8,
+        spacing: 6,
         children: [
+          const MockIcon(MockIcons.play, color: Palette.paperInk),
           Flexible(
-            child: Text.rich(
-              TextSpan(
-                text: person.name(),
-                children: [
-                  TextSpan(
-                    text: '  ${person.role}',
-                    style: bodyFont(15, weight: FontWeight.w500),
-                  ),
-                ],
-              ),
-              style: bodyFont(
-                17,
-                weight: FontWeight.w700,
-                color: isCurrent ? Palette.paperInk : Palette.barInk,
-                height: 1.2,
-              ),
+            child: Text(
+              label,
+              style: bodyFont(16, weight: FontWeight.w700, color: Palette.paperInk, height: 1.2),
             ),
           ),
-          if (hasNews) const _NewsMark('nowe'),
         ],
       ),
-    ),
-  );
-}
-
-/// Ta osoba ma u siebie zmianę, którą zrobił ktoś inny.
-class _NewsMark extends StatelessWidget {
-  const _NewsMark(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-    decoration: BoxDecoration(color: Palette.barMark, borderRadius: BorderRadius.circular(9)),
-    child: Text(
-      text,
-      style: bodyFont(14, weight: FontWeight.w700, color: Palette.paperInk, height: 1.3),
     ),
   );
 }

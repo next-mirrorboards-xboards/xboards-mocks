@@ -15,14 +15,15 @@ class Pressable extends StatefulWidget {
   final double radius;
 
   @override
-  State<Pressable> createState() => _PressableState();
+  State<Pressable> createState() => PressableState();
 }
 
-class _PressableState extends State<Pressable> {
+/// Publiczny, bo palec w demie naciska te same przyciski co człowiek.
+class PressableState extends State<Pressable> {
   bool _isDown = false;
   bool _isFocused = false;
 
-  void _press() {
+  void press() {
     final onPressed = widget.onPressed;
     if (onPressed == null) {
       return;
@@ -38,7 +39,7 @@ class _PressableState extends State<Pressable> {
     }
   }
 
-  void _setDown(bool isDown) => setState(() => _isDown = isDown);
+  void showDown(bool isDown) => setState(() => _isDown = isDown);
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +50,7 @@ class _PressableState extends State<Pressable> {
       button: true,
       enabled: isEnabled,
       selected: widget.isSelected,
-      onTap: isEnabled ? _press : null,
+      onTap: isEnabled ? press : null,
       child: FocusableActionDetector(
         enabled: isEnabled,
         mouseCursor: isEnabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
@@ -61,7 +62,7 @@ class _PressableState extends State<Pressable> {
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) {
-              _press();
+              press();
               return null;
             },
           ),
@@ -69,10 +70,10 @@ class _PressableState extends State<Pressable> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           excludeFromSemantics: true,
-          onTap: isEnabled ? _press : null,
-          onTapDown: isEnabled ? (_) => _setDown(true) : null,
-          onTapUp: isEnabled ? (_) => _setDown(false) : null,
-          onTapCancel: isEnabled ? () => _setDown(false) : null,
+          onTap: isEnabled ? press : null,
+          onTapDown: isEnabled ? (_) => showDown(true) : null,
+          onTapUp: isEnabled ? (_) => showDown(false) : null,
+          onTapCancel: isEnabled ? () => showDown(false) : null,
           child: AnimatedScale(
             scale: _isDown && hasMotion ? 0.98 : 1,
             duration: const Duration(milliseconds: 140),

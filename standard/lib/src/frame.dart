@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import 'components/buttons.dart';
 import 'demo_panel.dart';
+import 'demo_stage.dart';
 import 'dashboard_view.dart';
 import 'mocks_menu.dart';
 import 'page_hero.dart';
@@ -73,10 +74,13 @@ class MockFrame extends StatelessWidget {
           children: [
             MocksMenu(layout: layout, onRestart: onRestart),
             Expanded(
-              child: isAtDashboard ? DashboardView(layout: layout) : MockScreens(layout: layout),
+              child: switch (boards.demoRun) {
+                _ when isAtDashboard => DashboardView(layout: layout),
+                null => MockScreens(layout: layout),
+                final run => DemoStage(run, key: ObjectKey(run), layout: layout),
+              },
             ),
-            if (boards.demoRun case final run?)
-              DemoPanel(run, key: ValueKey((run.index, run.isPlaying)), layout: layout),
+            if (boards.demoRun case final run?) DemoPanel(run, layout: layout),
           ],
         ),
       ),

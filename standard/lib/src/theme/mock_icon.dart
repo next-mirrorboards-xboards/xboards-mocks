@@ -18,6 +18,7 @@ enum MockIcons {
   yes('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   camera('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   phone('<path d="M6 3h3l2 5-2.5 1.7a12 12 0 0 0 5.8 5.8L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>'),
+  play('<path d="M8 5.5l10.5 6.5L8 18.5z" fill="currentColor"/>'),
   minus('<path d="M5 12h14"/>'),
   find('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
   person('<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>'),
