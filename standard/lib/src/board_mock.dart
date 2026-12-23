@@ -1,11 +1,14 @@
 import 'session/mock_session.dart';
 import 'theme/drawing.dart';
+import 'theme/mock_icon.dart';
 
 /// Makieta jednej tablicy. Pakiet tablicy udostępnia jedną taką stałą, a rejestr dopisuje ją do listy.
 class BoardMock {
   const BoardMock({
     required this.id,
     required this.name,
+    required this.shortName,
+    required this.icon,
     required this.description,
     required this.cover,
     required this.start,
@@ -14,6 +17,10 @@ class BoardMock {
   /// Nazwa w adresie, na przykład `xnotariat`.
   final String id;
   final String name;
+
+  /// Jedno słowo i znak na przełączniku, gdy ktoś należy do kilku tablic.
+  final String shortName;
+  final MockIcons icon;
   final String description;
   final Drawing cover;
 

@@ -40,6 +40,10 @@ String plural(int count, String one, String few, String many) {
 
 /// Kwota w groszach jako złote, na przykład `1 585 zł` albo `792,50 zł`.
 String money(int grosze) {
+  if (grosze < 0) {
+    return '−${money(-grosze)}';
+  }
+
   final whole = '${grosze ~/ 100}'.replaceAllMapped(RegExp(r'(?<=\d)(?=(\d{3})+$)'), (_) => '\u00a0');
   final rest = grosze % 100;
   return rest == 0 ? '$whole\u00a0zł' : '$whole,${'$rest'.padLeft(2, '0')}\u00a0zł';

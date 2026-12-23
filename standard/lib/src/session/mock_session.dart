@@ -3,10 +3,14 @@ import 'package:flutter/widgets.dart';
 import 'mock_message.dart';
 import 'mock_page.dart';
 import 'mock_person.dart';
+import 'open_boards.dart';
 
 /// Przebieg makiety: kto patrzy, co ma otwarte i co wpisuje. Dane tablicy dodaje klasa pochodna.
 abstract class MockSession extends ChangeNotifier {
   List<MockPerson> get people;
+
+  /// Wszystkie otwarte tablice. Brak, gdy makietę uruchamia test bez rejestru.
+  OpenBoards? boards;
 
   late String _personId = people.first.id;
   late final Map<String, _PersonView> _views = {for (final person in people) person.id: _PersonView()};
@@ -17,6 +21,8 @@ abstract class MockSession extends ChangeNotifier {
   _PersonView get _view => _views[_personId]!;
 
   MockPerson personWith(String id) => people.firstWhere((one) => one.id == id);
+  MockPerson? personOf(String? account) =>
+      account == null ? null : people.where((one) => one.account == account).firstOrNull;
   bool hasNews(MockPerson person) => _news.contains(person.id);
   int get newsCount => _news.length;
 
@@ -24,27 +30,38 @@ abstract class MockSession extends ChangeNotifier {
   MockScreen get rootScreen => person.tabs[tabIndex].screen;
 
   /// Ekran otwarty nad głównym. Brak znaczy, że widać tylko ekran główny.
-  MockScreen? get openScreen => _view.opened.lastOrNull;
+  MockScreen? get openScreen => _view.opened.lastOrNull?.screen;
   int get depth => _view.opened.length;
   bool get isAtStart => depth == 0 && tabIndex == 0;
 
-  /// To, co osoba wpisuje albo zaznacza na ekranie. Znika po przejściu dalej.
-  Map<String, Object?> get draft => _view.draft;
+  /// To, co osoba wpisuje albo zaznacza na ekranie. Każdy ekran ma swoje, więc po „Wróć” nic nie ginie.
+  Draft get draft => _view.opened.lastOrNull?.draft ?? _view.rootDraft;
   String get draftText => textInDraft('text');
   String textInDraft(String key) => (draft[key] as String? ?? '').trim();
 
   /// Wykonuje działanie osoby, zaznacza innym, że mają coś nowego, i odświeża ekran.
   void run(VoidCallback action) {
-    final before = _sights();
-    action();
-    final after = _sights();
+    final actor = person;
+    final sessions = boards?.sessions.toList() ?? [this];
+    final before = [for (final one in sessions) one._sights()];
 
+    action();
+
+    for (final (index, session) in sessions.indexed) {
+      final isHere = identical(session, this);
+      session._markNews(before[index], (one) => isHere ? one.id == actor.id : one.isSameAs(actor));
+    }
+    notifyListeners();
+  }
+
+  void _markNews(Map<String, String> before, bool Function(MockPerson) isActor) {
+    final after = _sights();
     for (final one in people) {
-      if (one.id != _personId && before[one.id] != after[one.id]) {
+      final isWatching = one.id == _personId;
+      if (!isActor(one) && !isWatching && before[one.id] != after[one.id]) {
         _news.add(one.id);
       }
     }
-    notifyListeners();
   }
 
   /// Działanie z listy widocznej obok szczegółów: nowy wybór zastępuje to, co było otwarte.
@@ -60,16 +77,20 @@ abstract class MockSession extends ChangeNotifier {
     _news.remove(personId);
   }
 
-  void open(MockScreen screen) {
-    draft.clear();
+  /// Otwiera ekran, na którym nic nie jest jeszcze wpisane.
+  void open(MockScreen screen) => _push(screen, {});
+
+  /// Otwiera następny krok tego samego formularza: wcześniejsze odpowiedzi zostają.
+  void openNext(MockScreen screen) => _push(screen, draft);
+
+  void _push(MockScreen screen, Draft draft) {
     if (openScreen is MockMessage) {
       _view.opened.removeLast();
     }
-    _view.opened.add(screen);
+    _view.opened.add((screen: screen, draft: draft));
   }
 
   void back() {
-    draft.clear();
     if (_view.opened.isNotEmpty) {
       _view.opened.removeLast();
       return;
@@ -78,9 +99,10 @@ abstract class MockSession extends ChangeNotifier {
   }
 
   void openTab(int index) {
-    draft.clear();
-    _view.opened.clear();
-    _view.tabIndex = index;
+    _view
+      ..opened.clear()
+      ..rootDraft = {}
+      ..tabIndex = index;
   }
 
   void goHome() => openTab(0);
@@ -93,11 +115,22 @@ abstract class MockSession extends ChangeNotifier {
 
   /// Komunikat zastępuje otwarte ekrany, więc „Wróć” nie prowadzi do nieaktualnego widoku.
   void showMessage(MockMessage message) {
-    draft.clear();
-    _view.opened
-      ..clear()
-      ..add(message);
+    openTab(tabIndex);
+    open(message);
   }
+
+  /// Otwiera miejsce, do którego prowadzi inna tablica.
+  void openPlace(BoardPlace place) {}
+
+  /// Zdanie o tym miejscu dla innej tablicy. Brak znaczy, że takiej rzeczy tu nie ma.
+  String? describePlace(String? path) => null;
+
+  /// Przechodzi na inną tablicę jako ta sama osoba.
+  void visit(BoardPlace place) => boards!.visit(place, person);
+
+  /// Czy ktoś właśnie na coś czeka. Wtedy ramka co chwilę woła [passTime].
+  bool get isTimeMoving => false;
+  void passTime() {}
 
   /// Zapamiętuje, jak cofnąć ostatnie działanie osoby. Funkcja zwraca `false`, gdy ktoś zdążył coś zmienić.
   void rememberUndo(bool Function() restore) => _undo[_personId] = restore;
@@ -121,10 +154,12 @@ abstract class MockSession extends ChangeNotifier {
   }
 }
 
+typedef Draft = Map<String, Object?>;
+
 class _PersonView {
   int tabIndex = 0;
-  final List<MockScreen> opened = [];
-  final Map<String, Object?> draft = {};
+  final List<({MockScreen screen, Draft draft})> opened = [];
+  Draft rootDraft = {};
 }
 
 /// Udostępnia przebieg makiety przyciskom i polom na ekranie.

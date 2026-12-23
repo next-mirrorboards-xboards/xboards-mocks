@@ -92,11 +92,14 @@ class LinkRow extends StatelessWidget {
 
 /// Wiersz, który tylko informuje. Zrobione rzeczy mają znak.
 class StatusRow extends StatelessWidget {
-  const StatusRow(this.title, this.text, {this.isDone = false, super.key});
+  const StatusRow(this.title, this.text, {this.isDone = false, this.value, super.key});
 
   final String title;
-  final String text;
+  final String? text;
   final bool isDone;
+
+  /// Kwota albo znak na końcu wiersza.
+  final String? value;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -113,6 +116,38 @@ class StatusRow extends StatelessWidget {
             child: const MockIcon(MockIcons.yes, size: 18, stroke: 3),
           ),
         Expanded(child: _RowText(title, text)),
+        if (value case final value?) Text(value, style: context.type.value),
+      ],
+    ),
+  );
+}
+
+/// Wiersz z małym przyciskiem, na przykład „Usuń”.
+class ActionRow extends StatelessWidget {
+  const ActionRow(this.title, {required this.action, required this.onPressed, this.text, super.key});
+
+  final String title;
+  final String? text;
+  final String action;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Row(
+      spacing: 12,
+      children: [
+        Expanded(child: _RowText(title, text)),
+        Pressable(
+          onPressed: onPressed,
+          radius: 14,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: BoxDecoration(color: context.palette.linen, borderRadius: BorderRadius.circular(14)),
+            child: Text(action, style: context.type.strong),
+          ),
+        ),
       ],
     ),
   );

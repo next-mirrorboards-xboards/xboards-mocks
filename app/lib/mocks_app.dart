@@ -7,8 +7,21 @@ import 'gallery.dart';
 import 'registry.dart';
 
 /// Aplikacja z rejestrem tablic. Makieta ma własny adres, na przykład `#/xnotariat`.
-class MocksApp extends StatelessWidget {
+class MocksApp extends StatefulWidget {
   const MocksApp({super.key});
+
+  @override
+  State<MocksApp> createState() => _MocksAppState();
+}
+
+class _MocksAppState extends State<MocksApp> {
+  final _openBoards = OpenBoards(boards);
+
+  @override
+  void dispose() {
+    _openBoards.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => material.MaterialApp(
@@ -29,7 +42,7 @@ class MocksApp extends StatelessWidget {
         settings: settings,
         transitionDuration: Duration.zero,
         reverseTransitionDuration: Duration.zero,
-        pageBuilder: (_, _, _) => board == null ? const Gallery() : BoardRoute(board),
+        pageBuilder: (_, _, _) => board == null ? const Gallery() : BoardRoute(_openBoards, board.id),
       );
     },
   );

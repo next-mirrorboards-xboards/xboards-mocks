@@ -58,6 +58,8 @@ class Palette {
   /// Kolory używane tylko w rysunkach, według nazw z ich zapisu.
   final Map<String, String> scene;
 
+  bool get isDark => identical(this, dark);
+
   Color get info => Color.lerp(card, linen, 0.62)!;
 
   /// Kartę unosi cień, a nie obwódka. Obwódkę mają tylko pola, w które się pisze.
@@ -101,7 +103,15 @@ class Palette {
     rim: Color(0x0d241f33),
     bar: Color(0xff241f33),
     scene: {
+      'sun': '#ffd45e',
       'sun-deep': '#f5bd2e',
+      'soft': '#fff5d6',
+      'card': '#ffffff',
+      'off': '#e9e5ee',
+      'bad': '#a8231b',
+      'background': '#f7f6fb',
+      'edge': '#857d92',
+      'sky': '#a8cdfb',
       'linen': '#cfe0ff',
       'linen-deep': '#9fbef5',
       'ink': '#241f33',
@@ -145,7 +155,15 @@ class Palette {
     rim: Color(0x12ffffff),
     bar: Color(0xff0b0818),
     scene: {
+      'sun': '#352c63',
       'sun-deep': '#4a3f82',
+      'soft': '#2a2350',
+      'card': '#231d40',
+      'off': '#37305a',
+      'bad': '#ffb7ac',
+      'background': '#141026',
+      'edge': '#8d84ab',
+      'sky': '#221b4a',
       'linen': '#33427d',
       'linen-deep': '#5168b8',
       'ink': '#f5f2fc',

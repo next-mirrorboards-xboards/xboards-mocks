@@ -4,16 +4,28 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'mock_theme.dart';
 import 'palette.dart';
 
-/// Rysunek w zapisie SVG. Kolory motywu wstawia się jako `{nazwa}` z [Palette.scene].
+/// Napis na rysunku, wyśrodkowany w punkcie.
+typedef DrawingLabel = ({double x, double y, String text, double size});
+
+/// Rysunek w zapisie SVG. Kolory motywu wstawia się jako `{nazwa}` z [Palette.scene],
+/// a kolor tylko dla tego rysunku jako `{#jasny/#ciemny}`.
 class Drawing {
-  const Drawing(this.width, this.height, this.body);
+  const Drawing(this.width, this.height, this.body, {this.labels = const []});
 
   final double width;
   final double height;
   final String body;
 
+  /// Napisy rysuje Flutter, bo krój pisma makiety nie działa wewnątrz SVG.
+  final List<DrawingLabel> labels;
+
+  static final _themeColor = RegExp(r'\{([a-z-]+)\}');
+  static final _ownColor = RegExp(r'\{(#[0-9a-f]+)/(#[0-9a-f]+)\}');
+
   String svgIn(Palette palette) {
-    final painted = body.replaceAllMapped(RegExp(r'\{([a-z-]+)\}'), (match) => palette.scene[match[1]]!);
+    final painted = body
+        .replaceAllMapped(_ownColor, (match) => match[palette.isDark ? 2 : 1]!)
+        .replaceAllMapped(_themeColor, (match) => palette.scene[match[1]]!);
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $width $height">$painted</svg>';
   }
 }
@@ -27,13 +39,39 @@ class DrawingView extends StatelessWidget {
   final BoxFit fit;
 
   @override
-  Widget build(BuildContext context) => SvgPicture.string(
-    drawing.svgIn(context.palette),
-    height: height,
-    width: double.infinity,
-    fit: fit,
-    alignment: Alignment.bottomCenter,
-    excludeFromSemantics: true,
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox(
+      height: height,
+      width: double.infinity,
+      child: FittedBox(
+        fit: fit,
+        alignment: Alignment.bottomCenter,
+        clipBehavior: Clip.hardEdge,
+        child: SizedBox(
+          width: drawing.width,
+          height: drawing.height,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              SvgPicture.string(drawing.svgIn(context.palette), width: drawing.width, height: drawing.height),
+              for (final label in drawing.labels)
+                Positioned(
+                  left: label.x,
+                  top: label.y,
+                  child: FractionalTranslation(
+                    translation: const Offset(-0.5, -0.5),
+                    child: Text(
+                      label.text,
+                      textScaler: TextScaler.noScaling,
+                      style: headFont(label.size, color: context.palette.ink),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
 }
 

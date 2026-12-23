@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../theme/drawing.dart';
 import '../theme/mock_icon.dart';
 import '../theme/mock_theme.dart';
 import 'buttons.dart';
@@ -129,6 +130,45 @@ class BigNumber extends StatelessWidget {
   );
 }
 
+/// Najważniejsza rzecz na ekranie: podpis, duże słowa i zdanie pod nimi. Może mieć nad sobą rysunek.
+class KeyCard extends StatelessWidget {
+  const KeyCard({required this.label, required this.value, this.text, this.drawing, super.key});
+
+  final String label;
+  final String value;
+  final String? text;
+  final Drawing? drawing;
+
+  @override
+  Widget build(BuildContext context) {
+    final isCentered = drawing != null;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: context.palette.card,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: context.palette.lift,
+      ),
+      child: Column(
+        crossAxisAlignment: isCentered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          if (drawing case final drawing?) DrawingView(drawing, height: 96, fit: BoxFit.contain),
+          Text(label, style: context.type.body),
+          Text(
+            value,
+            textAlign: isCentered ? TextAlign.center : TextAlign.start,
+            style: headFont(value.length > 14 ? 27 : 40, color: context.palette.ink),
+          ),
+          if (text case final text?)
+            Text(text, textAlign: isCentered ? TextAlign.center : TextAlign.start, style: context.type.muted),
+        ],
+      ),
+    );
+  }
+}
+
 /// Przykłady tego, co zrobią inni. To część makiety, więc wygląda inaczej niż aplikacja.
 class ExampleChoices extends StatelessWidget {
   const ExampleChoices(this.examples, {super.key});
@@ -165,23 +205,26 @@ class ExampleChoices extends StatelessWidget {
 
 /// Czyjeś słowa.
 class Remark extends StatelessWidget {
-  const Remark({required this.author, required this.text, super.key});
+  const Remark({required this.author, required this.text, this.isOwn = false, super.key});
 
   final String author;
   final String text;
 
+  /// Słowa osoby, która patrzy, stoją z prawej.
+  final bool isOwn;
+
   @override
   Widget build(BuildContext context) => Align(
-    alignment: Alignment.centerLeft,
+    alignment: isOwn ? Alignment.centerRight : Alignment.centerLeft,
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: context.palette.soft,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(18),
-          topRight: Radius.circular(18),
-          bottomRight: Radius.circular(18),
-          bottomLeft: Radius.circular(5),
+        color: isOwn ? context.palette.linen : context.palette.soft,
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(18),
+          topRight: const Radius.circular(18),
+          bottomRight: Radius.circular(isOwn ? 5 : 18),
+          bottomLeft: Radius.circular(isOwn ? 18 : 5),
         ),
       ),
       child: Column(

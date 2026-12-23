@@ -2,10 +2,12 @@ import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
+import 'board_switch.dart';
 import 'components/buttons.dart';
 import 'person_bar.dart';
 import 'session/mock_page.dart';
 import 'session/mock_session.dart';
+import 'session_clock.dart';
 import 'theme/drawing.dart';
 import 'theme/mock_icon.dart';
 import 'theme/mock_theme.dart';
@@ -41,31 +43,35 @@ class MockFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MockScope(
     session: session,
-    child: Builder(
-      builder: (context) {
-        final session = MockScope.of(context);
-        final layout = FrameLayout.of(MediaQuery.sizeOf(context).width);
-
-        return PopScope(
-          canPop: session.isAtStart,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) {
-              session.run(session.back);
-            }
-          },
-          child: ColoredBox(
-            color: context.palette.background,
-            child: Column(
-              children: [
-                PersonBar(layout: layout, onClose: onClose, onRestart: onRestart),
-                Expanded(child: MockScreens(layout: layout)),
-              ],
-            ),
-          ),
-        );
-      },
+    child: SessionClock(
+      session: session,
+      child: Builder(builder: _build),
     ),
   );
+
+  Widget _build(BuildContext context) {
+    final session = MockScope.of(context);
+    final layout = FrameLayout.of(MediaQuery.sizeOf(context).width);
+
+    return PopScope(
+      canPop: session.isAtStart,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          session.run(session.back);
+        }
+      },
+      child: ColoredBox(
+        color: context.palette.background,
+        child: Column(
+          children: [
+            PersonBar(layout: layout, onClose: onClose, onRestart: onRestart),
+            if (layout == FrameLayout.phone) BoardSwitch(layout),
+            Expanded(child: MockScreens(layout: layout)),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Zakładki i ekrany w układzie dobranym do okna.
@@ -80,12 +86,14 @@ class MockScreens extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = MockScope.of(context);
     final opened = session.openScreen;
+    // Osoba z jednym ekranem, na przykład z linkiem w SMS-ie, nie potrzebuje zakładek.
+    final hasTabs = session.person.tabs.length > 1;
 
     if (layout == FrameLayout.phone) {
       return Column(
         children: [
           Expanded(child: _PageView(opened ?? session.rootScreen)),
-          if (opened == null) const _BottomTabs(),
+          if (opened == null && hasTabs) const _BottomTabs(),
         ],
       );
     }
@@ -95,7 +103,7 @@ class MockScreens extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SideTabs(isWide: layout == FrameLayout.desktop),
+        if (hasTabs) _SideTabs(isWide: layout == FrameLayout.desktop),
         if (hasTwoPanes) ...[
           SizedBox(
             width: _listWidth,
@@ -493,6 +501,7 @@ class _SideTabs extends StatelessWidget {
         child: Column(
           spacing: 6,
           children: [
+            BoardSwitch(isWide ? FrameLayout.desktop : FrameLayout.tablet),
             for (final (index, tab) in session.person.tabs.indexed)
               Pressable(
                 onPressed: () => session.openTab(index),

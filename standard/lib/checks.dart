@@ -54,7 +54,7 @@ class OpenedMock<S extends MockSession> {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
 
-    final session = board.start() as S;
+    final session = OpenBoards([board]).session as S;
     final palette = isDark ? Palette.dark : Palette.light;
     await tester.pumpWidget(
       material.MaterialApp(

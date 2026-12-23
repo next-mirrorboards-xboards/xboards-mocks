@@ -10,9 +10,13 @@ class MockPerson {
     required this.tabs,
     required this.hints,
     required this.sees,
+    this.account,
   });
 
   final String id;
+
+  /// Konto osoby. To samo konto na innej tablicy znaczy tę samą osobę, więc może ona między nimi przechodzić.
+  final String? account;
 
   /// Funkcja, bo imię może zależeć od tego, co makieta właśnie pokazuje.
   final String Function() name;
@@ -26,6 +30,8 @@ class MockPerson {
 
   /// Opis tego, co ta osoba widzi, a zmieniają inni. Gdy się zmieni, przy imieniu pojawia się „nowe”.
   final String Function() sees;
+
+  bool isSameAs(MockPerson other) => account != null && account == other.account;
 }
 
 class MockTab {
