@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xboards_mocks_app/mocks_app.dart';
 import 'package:xboards_mocks_standard/checks.dart';
@@ -71,9 +72,6 @@ void main() {
   testWidgets('Wspólne menu: druga tablica i osoby z obu tablic', (tester) async {
     final app = await _OpenedApp.open(tester, boardId: 'xestates', personId: 'ania');
 
-    await app.tap('Kancelaria');
-    expect(app.boardId, 'xnotariat');
-
     await app.openPeople();
     await app.tap('Tomek');
     expect(app.boardId, 'xestates');
@@ -84,6 +82,23 @@ void main() {
     expect(app.boardId, 'xestates');
     await app.tap('Kancelaria');
     expect(app.session.person.id, 'irena');
+  });
+
+  testWidgets('Osoba nie wchodzi na tablicę, do której nie należy: ani z menu, ani przez adres', (tester) async {
+    final app = await _OpenedApp.open(tester, boardId: 'xestates', personId: 'ania');
+
+    await app.tap('Kancelaria');
+    expect(app.boardId, 'xestates');
+    expect(app.session.person.id, 'ania');
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pushReplacementNamed('/xnotariat').ignore();
+    await tester.pumpAndSettle();
+    expect(app.session.person.id, 'ania');
+    expect(app.session.boards!.isAtDashboard, isTrue);
+
+    await app.tap('Agencja');
+    expect(app.boardId, 'xestates');
+    expect(app.session.person.id, 'ania');
   });
 
   testWidgets('Wybór osoby: każda jest raz, a dotknięcie obok zamyka okienko', (tester) async {

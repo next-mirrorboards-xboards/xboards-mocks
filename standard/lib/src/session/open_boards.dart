@@ -76,11 +76,16 @@ class OpenBoards extends ChangeNotifier {
   /// Adres strony: pulpit jest na początku, a każda tablica pod swoją nazwą.
   String get address => isAtDashboard ? '/' : '/$_currentId';
 
-  /// Wejście pod adres. Nieznany adres prowadzi na pulpit.
+  /// Wejście pod adres. Nieznany adres i tablica, do której osoba nie należy, prowadzą na pulpit.
   void showAddress(String address) {
-    final board = boards.where((one) => '/${one.id}' == address).firstOrNull;
+    final person = session.person;
+    final board = boards.where((one) => '/${one.id}' == address && canOpen(one, person)).firstOrNull;
+
     isAtDashboard = board == null;
-    _currentId = board?.id ?? _currentId;
+    if (board != null && board != current) {
+      sessionOf(board).switchTo(_personOn(board, person.account)!.id);
+      _currentId = board.id;
+    }
   }
 
   void openDashboard() {
@@ -113,13 +118,14 @@ class OpenBoards extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Przechodzi na wybraną tablicę. Zostaje ta sama osoba, a gdy jej tam nie ma, ta, którą oglądano ostatnio.
+  /// Osoba wchodzi tylko na tablice, do których należy. Na otwartej tablicy już jest.
+  bool canOpen(BoardMock board, MockPerson person) => board == current || _personOn(board, person.account) != null;
+
+  /// Ta sama osoba przechodzi na inną ze swoich tablic albo wraca na otwartą z pulpitu.
   void openBoard(BoardMock board, {required MockPerson from}) {
-    final people = peopleOn(board);
-    final lastSeen = sessionOf(board).person;
-    final fallback = people.contains(lastSeen) ? lastSeen : people.first;
+    assert(canOpen(board, from), '${from.id} nie należy do tablicy ${board.id}');
     isAtDashboard = false;
-    lookAs(board, _personOn(board, from.account) ?? fallback);
+    lookAs(board, board == current ? from : _personOn(board, from.account)!);
   }
 
   /// Ogląda makietę oczami wybranej osoby: jej pulpit, gdy jest otwarty, albo jej tablicę.

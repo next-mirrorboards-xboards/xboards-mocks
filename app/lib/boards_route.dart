@@ -19,6 +19,15 @@ class _BoardsRouteState extends State<BoardsRoute> {
     widget.boards
       ..showAddress(widget.address)
       ..addListener(_follow);
+
+    // Osoba mogła trafić na pulpit zamiast pod adres, do którego nie ma wstępu.
+    if (widget.boards.address != widget.address) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _follow();
+        }
+      });
+    }
   }
 
   @override

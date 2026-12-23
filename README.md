@@ -52,6 +52,11 @@ których druga tablica jeszcze nie ma. Tablica, do której można wejść, dodaj
 Każda osoba podaje w `dashboard` swój `Dashboard`: zadania od najpilniejszego i najważniejsze liczby. Skróty do
 zakładek dodaje ramka. Osoba z kilku tablic ma jeden pulpit, na którym jest wszystko razem.
 
+## Dostęp do tablic
+
+Osoba wchodzi tylko na tablice, na których ma swoje `account`. Pozostałe mają w menu kłódkę, a ich adres prowadzi na
+pulpit.
+
 ## Wybór osoby
 
 Kółko z imieniem w menu otwiera okienko ze wszystkimi osobami. Każda osoba podaje w `team` swój `MockTeam`: nazwę

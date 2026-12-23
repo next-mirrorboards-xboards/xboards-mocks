@@ -102,7 +102,8 @@ class _MocksMenuState extends State<MocksMenu> {
   }
 }
 
-typedef _Place = ({String label, MockIcons icon, bool hasNews, VoidCallback open});
+/// Bez `open` osoba nie ma tu wstępu.
+typedef _Place = ({String label, MockIcons icon, bool hasNews, VoidCallback? open});
 
 /// Jeden przełącznik: pulpit osoby, a po nim wszystkie tablice. Jasny wskaźnik przesuwa się pod wybrane miejsce.
 class _PlaceSwitch extends StatelessWidget {
@@ -124,7 +125,7 @@ class _PlaceSwitch extends StatelessWidget {
           label: board.shortName,
           icon: board.icon,
           hasNews: board != boards.current && boards.hasNews(board, session.person),
-          open: () => boards.openBoard(board, from: session.person),
+          open: boards.canOpen(board, session.person) ? () => boards.openBoard(board, from: session.person) : null,
         ),
     ];
     final currentIndex = boards.isAtDashboard ? 0 : boards.boards.indexOf(boards.current) + 1;
@@ -175,7 +176,8 @@ class _PlaceTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isCurrent ? context.palette.ink : context.palette.muted;
+    final isLocked = place.open == null;
+    final color = isCurrent ? context.palette.ink : context.palette.muted.withValues(alpha: isLocked ? 0.6 : 1);
 
     return Pressable(
       onPressed: isCurrent ? null : place.open,
@@ -188,7 +190,13 @@ class _PlaceTab extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           spacing: 7,
           children: [
-            if (hasIcon) MockIcon(place.icon, color: color),
+            if (isLocked)
+              Semantics(
+                label: 'brak dostępu',
+                child: MockIcon(MockIcons.lock, size: hasIcon ? 22 : 17, color: color),
+              )
+            else if (hasIcon)
+              MockIcon(place.icon, color: color),
             Flexible(
               child: Text(
                 place.label,
