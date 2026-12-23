@@ -1,0 +1,23 @@
+name: xboards_mocks_standard
+description: The standard of board mock-ups, what a mock-up provides and the look and screen parts it is built from.
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_svg: ^2.6.0
+  # Sprawdzenia z lib/checks.dart uruchamia każda makieta, więc to zwykła zależność.
+  flutter_test:
+    sdk: flutter
+  material_ui: ^1.14.0
+flutter:
+  fonts:
+    - family: Figtree
+      fonts:
+        - asset: fonts/Figtree.ttf
+    - family: Gabarito
+      fonts:
+        - asset: fonts/Gabarito.ttf

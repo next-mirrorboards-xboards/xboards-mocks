@@ -1,0 +1,36 @@
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' as material;
+import 'package:xboards_mocks_standard/xboards_mocks_standard.dart';
+
+import 'board_route.dart';
+import 'gallery.dart';
+import 'registry.dart';
+
+/// Aplikacja z rejestrem tablic. Makieta ma własny adres, na przykład `#/xnotariat`.
+class MocksApp extends StatelessWidget {
+  const MocksApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => material.MaterialApp(
+    title: 'Makiety tablic',
+    debugShowCheckedModeBanner: false,
+    builder: (context, child) {
+      final isDark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+      final palette = isDark ? Palette.dark : Palette.light;
+
+      return MockTheme(
+        palette: palette,
+        child: material.Material(color: palette.background, child: child),
+      );
+    },
+    onGenerateRoute: (settings) {
+      final board = boards.where((board) => '/${board.id}' == settings.name).firstOrNull;
+      return PageRouteBuilder(
+        settings: settings,
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (_, _, _) => board == null ? const Gallery() : BoardRoute(board),
+      );
+    },
+  );
+}
