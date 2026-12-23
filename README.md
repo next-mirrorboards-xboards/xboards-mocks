@@ -31,6 +31,18 @@ Makieta ma własny adres, na przykład `#/xnotariat`.
 Działania zmieniają dane zwykłymi metodami. Przyciski same odświeżają ekran i zaznaczają „nowe”
 osobom, u których coś się zmieniło.
 
+## Jedna osoba na kilku tablicach
+
+Osoba, która ma na dwóch tablicach to samo `account`, dostaje na górze przełącznik tablic. Rejestr trzyma
+wszystkie tablice otwarte obok siebie, więc po powrocie każda jest tam, gdzie została, a zmiana na jednej
+zaznacza „nowe” na drugiej. „Od nowa” zaczyna wszystkie naraz, bo mają wspólne sprawy.
+
+Tablice nie zależą od siebie. Prowadzi między nimi `BoardPlace`: nazwa tablicy, oznaczenie rzeczy i dane,
+których druga tablica jeszcze nie ma. Tablica, do której można wejść, dodaje w swojej `MockSession`:
+
+- `openPlace`: otwiera tę rzecz albo wypełniony formularz, gdy jej nie ma
+- `describePlace`: jedno zdanie o niej dla drugiej tablicy
+
 ## Sprawdzenia
 
 `standard/lib/checks.dart` otwiera makietę w pięciu wielkościach okna i losowo w nią klika: ekran ma się

@@ -22,7 +22,10 @@ void main() {
       await tester.pumpWidget(const MocksApp());
 
       for (final board in boards) {
-        await tester.tap(find.text(board.name));
+        final card = find.text(board.name);
+        await tester.ensureVisible(card);
+        await tester.pumpAndSettle();
+        await tester.tap(card);
         await tester.pumpAndSettle();
         expect(find.byType(MockFrame), findsOneWidget);
 
