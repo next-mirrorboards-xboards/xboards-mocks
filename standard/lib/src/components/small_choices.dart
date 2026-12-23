@@ -62,8 +62,9 @@ class CountStepper extends StatelessWidget {
       children: [
         Expanded(child: Text(label, style: context.type.strong)),
         _button(context, MockIcons.minus, '$label: mniej', onLess),
-        ConstrainedBox(
+        Container(
           constraints: const BoxConstraints(minWidth: 64),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Text(
             value,
             textAlign: TextAlign.center,
