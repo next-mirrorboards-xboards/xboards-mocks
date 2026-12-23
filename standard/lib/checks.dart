@@ -66,7 +66,7 @@ class OpenedMock<S extends MockSession> {
             child: material.Material(color: palette.background, child: child),
           ),
         ),
-        home: MockFrame(session: session, onClose: () {}, onRestart: () {}),
+        home: MockFrame(session: session, onRestart: () {}),
       ),
     );
     return OpenedMock._(tester, session);

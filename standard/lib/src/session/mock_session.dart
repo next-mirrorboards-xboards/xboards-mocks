@@ -21,6 +21,7 @@ abstract class MockSession extends ChangeNotifier {
   _PersonView get _view => _views[_personId]!;
 
   MockPerson personWith(String id) => people.firstWhere((one) => one.id == id);
+  Iterable<MockPerson> get presentPeople => people.where((one) => one.isPresent());
   MockPerson? personOf(String? account) =>
       account == null ? null : people.where((one) => one.account == account).firstOrNull;
   bool hasNews(MockPerson person) => _news.contains(person.id);
@@ -70,7 +71,10 @@ abstract class MockSession extends ChangeNotifier {
     run(action);
   }
 
-  Map<String, String> _sights() => {for (final one in people) one.id: one.sees()};
+  Map<String, String> _sights() => {
+    for (final one in people)
+      if (one.isPresent()) one.id: one.sees(),
+  };
 
   void switchTo(String personId) {
     _personId = personId;

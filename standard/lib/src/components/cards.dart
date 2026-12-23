@@ -28,6 +28,10 @@ class TaskCard extends StatelessWidget {
   final TaskTone tone;
   final VoidCallback onPressed;
 
+  /// Ta sama karta, która najpierw przechodzi na swoją tablicę.
+  TaskCard openedWith(VoidCallback open) =>
+      TaskCard(title: title, place: place, text: text, tag: tag, tone: tone, onPressed: open);
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;

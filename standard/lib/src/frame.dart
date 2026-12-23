@@ -2,9 +2,11 @@ import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
-import 'board_switch.dart';
 import 'components/buttons.dart';
-import 'person_bar.dart';
+import 'demo_panel.dart';
+import 'dashboard_view.dart';
+import 'mocks_menu.dart';
+import 'page_hero.dart';
 import 'session/mock_page.dart';
 import 'session/mock_session.dart';
 import 'session_clock.dart';
@@ -30,14 +32,12 @@ enum FrameLayout {
   };
 }
 
-/// Ramka makiety: pasek osób, zakładki i ekrany.
+/// Ramka makiety: wspólne menu, pulpit osoby albo ekrany tablicy i trwające demo.
 class MockFrame extends StatelessWidget {
-  const MockFrame({required this.session, required this.onClose, required this.onRestart, super.key});
+  const MockFrame({required this.session, required this.onRestart, super.key});
 
   final MockSession session;
 
-  /// Powrót do rejestru.
-  final VoidCallback onClose;
   final VoidCallback onRestart;
 
   @override
@@ -51,22 +51,32 @@ class MockFrame extends StatelessWidget {
 
   Widget _build(BuildContext context) {
     final session = MockScope.of(context);
+    final boards = session.boards!;
+    final isAtDashboard = boards.isAtDashboard;
     final layout = FrameLayout.of(MediaQuery.sizeOf(context).width);
 
     return PopScope(
-      canPop: session.isAtStart,
+      canPop: isAtDashboard,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          session.run(session.back);
+        if (didPop) {
+          return;
         }
+        if (session.isAtStart) {
+          boards.openDashboard();
+          return;
+        }
+        session.run(session.back);
       },
       child: ColoredBox(
         color: context.palette.background,
         child: Column(
           children: [
-            PersonBar(layout: layout, onClose: onClose, onRestart: onRestart),
-            if (layout == FrameLayout.phone) BoardSwitch(layout),
-            Expanded(child: MockScreens(layout: layout)),
+            MocksMenu(layout: layout, onRestart: onRestart),
+            Expanded(
+              child: isAtDashboard ? DashboardView(layout: layout) : MockScreens(layout: layout),
+            ),
+            if (boards.demoRun case final run?)
+              DemoPanel(run, key: ValueKey((run.index, run.isPlaying)), layout: layout),
           ],
         ),
       ),
@@ -184,10 +194,6 @@ class _PageView extends StatelessWidget {
   );
 }
 
-BoxDecoration sunDecoration(Color sun, Color light) => BoxDecoration(
-  gradient: RadialGradient(center: Alignment.topRight, radius: 1.3, stops: const [0, 0.62], colors: [light, sun]),
-);
-
 class _RegularBody extends StatelessWidget {
   const _RegularBody(this.page, {required this.isRoot, required this.width});
 
@@ -216,21 +222,8 @@ class _RegularBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!isRoot) const _BackButton(),
-        if (hasHero) _Hero(page, width: width),
-        if (hasHero)
-          // Treść to jasna kartka, która zachodzi na żółte tło.
-          Transform.translate(
-            offset: const Offset(0, -26),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: context.palette.background,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              child: content,
-            ),
-          )
-        else
-          content,
+        if (hasHero) PageHero(page, width: width),
+        if (hasHero) ContentSheet(child: content) else content,
       ],
     );
   }
@@ -250,84 +243,6 @@ class _Heading extends StatelessWidget {
       if (page.lead case final lead?) Text(lead, style: context.type.lead),
     ],
   );
-}
-
-class _Hero extends StatelessWidget {
-  const _Hero(this.page, {required this.width});
-
-  final MockPage page;
-  final double width;
-
-  // Ziemia z rysunku (16) i miejsce, na które zachodzi kartka z treścią (26).
-  static const _ground = 42.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-
-    return DecoratedBox(
-      decoration: sunDecoration(palette.sun, palette.sunLight),
-      child: Stack(
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: _ground,
-            child: ColoredBox(color: palette.sunDeep),
-          ),
-          Column(
-            children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: width),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 12,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 4,
-                            children: [
-                              Semantics(header: true, child: Text(page.title, style: context.type.title)),
-                              if (page.lead case final lead?)
-                                Text(lead, style: bodyFont(18, color: palette.ink, height: 1.35)),
-                            ],
-                          ),
-                        ),
-                        if (page.initial case final initial?)
-                          ExcludeSemantics(
-                            child: Container(
-                              width: 48,
-                              height: 48,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: palette.card,
-                                shape: BoxShape.circle,
-                                boxShadow: palette.lift,
-                              ),
-                              child: Text(initial, style: headFont(20, color: palette.ink)),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: width),
-                child: DrawingView(page.drawing!, height: 148, fit: BoxFit.contain),
-              ),
-              const SizedBox(height: 26),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _MessageBody extends StatelessWidget {
@@ -501,7 +416,6 @@ class _SideTabs extends StatelessWidget {
         child: Column(
           spacing: 6,
           children: [
-            BoardSwitch(isWide ? FrameLayout.desktop : FrameLayout.tablet),
             for (final (index, tab) in session.person.tabs.indexed)
               Pressable(
                 onPressed: () => session.openTab(index),

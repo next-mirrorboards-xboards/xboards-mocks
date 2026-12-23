@@ -38,7 +38,9 @@ class RowsCard extends StatelessWidget {
   final List<Widget> rows;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => rows.isEmpty ? const SizedBox.shrink() : _card(context);
+
+  Widget _card(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
     decoration: BoxDecoration(
       color: context.palette.card,

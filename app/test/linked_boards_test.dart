@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xboards_mocks_app/mocks_app.dart';
-import 'package:xboards_mocks_app/registry.dart';
 import 'package:xboards_mocks_standard/checks.dart';
 import 'package:xboards_mocks_standard/xboards_mocks_standard.dart';
 
@@ -18,14 +17,14 @@ class _OpenedApp {
     await tester.pumpWidget(const MocksApp());
 
     final app = _OpenedApp(tester);
-    await tester.tap(find.text(boards.firstWhere((one) => one.id == boardId).name));
-    await tester.pumpAndSettle();
-    app.session.run(() => app.session.switchTo(personId));
+    final boards = app.session.boards!;
+    final board = boards.boardWith(boardId);
+    boards.enter(board, boards.sessionOf(board).personWith(personId), action: () {});
     await tester.pumpAndSettle();
     return app;
   }
 
-  MockSession get session => MockScope.of(tester.element(find.byType(MockScreens)));
+  MockSession get session => MockScope.of(tester.element(find.byType(MocksMenu)));
   String get boardId => session.boards!.current.id;
 
   Future<void> tap(String label) async {
@@ -64,13 +63,22 @@ void main() {
     expect(find.textContaining('ul. Dobra 5'), findsWidgets);
   });
 
-  testWidgets('Przełącznik tablic ma tylko osoba, która jest na obu', (tester) async {
+  testWidgets('Wspólne menu: druga tablica i osoby z obu tablic', (tester) async {
     final app = await _OpenedApp.open(tester, boardId: 'xestates', personId: 'ania');
-    expect(find.text('Kancelaria'), findsNothing);
 
-    app.session.run(() => app.session.switchTo('irena'));
-    await tester.pumpAndSettle();
-    expect(find.text('Kancelaria'), findsOneWidget);
+    await app.tap('Kancelaria');
+    expect(app.boardId, 'xnotariat');
+
+    await app.tap('Oglądasz jako');
+    await app.tap('Tomek');
+    expect(app.boardId, 'xestates');
+    expect(app.session.person.id, 'tomek');
+
+    await app.tap('Oglądasz jako');
+    await app.tap('Irena');
+    expect(app.boardId, 'xestates');
+    await app.tap('Kancelaria');
+    expect(app.session.person.id, 'irena');
   });
 
   testWidgets('„Od nowa” zaczyna obie tablice, a osoba zostaje', (tester) async {

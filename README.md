@@ -3,7 +3,7 @@
 Klikalne makiety tablic: wspólny standard i aplikacja z rejestrem. Dane są zmyślone, nie ma serwera.
 
 - `standard/`: co makieta musi podać (`BoardMock`), wygląd, części ekranów i sprawdzenia
-- `app/`: aplikacja, która pokazuje listę tablic i otwiera ich makiety
+- `app/`: aplikacja, która łączy makiety tablic: pulpit osoby, wspólne menu i demo
 
 Sama makieta leży przy swojej tablicy, na przykład w `../xnotariat/xnotariat-mockup`.
 Żaden produkt nie używa tego repozytorium; gdy makieta staje się prawdziwą aplikacją, o przeniesieniu
@@ -17,7 +17,7 @@ W katalogu `app`, Flutterem w wersji z `.fvmrc` w korzeniu workspace'u:
 fvm flutter run -d chrome --no-web-resources-cdn
 ```
 
-Makieta ma własny adres, na przykład `#/xnotariat`.
+Aplikacja zaczyna od pulpitu osoby, a każda tablica ma własny adres, na przykład `#/xnotariat`.
 
 ## Jak dodać tablicę
 
@@ -28,12 +28,16 @@ Makieta ma własny adres, na przykład `#/xnotariat`.
 4. Wystaw jedną stałą `BoardMock` i dopisz ją w `app/lib/registry.dart` oraz w `app/pubspec.yaml`.
 5. Dopisz pakiet do `pubspec.yaml` w korzeniu workspace'u.
 
+`BoardMock` ma dwa początki: `start` z przykładami i `startEmpty` bez nich, dla dema. Osoba, której na pustej
+tablicy jeszcze nie ma, mówi o tym w `isPresent`.
+
 Działania zmieniają dane zwykłymi metodami. Przyciski same odświeżają ekran i zaznaczają „nowe”
 osobom, u których coś się zmieniło.
 
 ## Jedna osoba na kilku tablicach
 
-Osoba, która ma na dwóch tablicach to samo `account`, dostaje na górze przełącznik tablic. Rejestr trzyma
+Menu na górze jest wspólne: wybiera się w nim osobę, jej pulpit albo tablicę. Osoba, która ma na dwóch
+tablicach to samo `account`, przechodzi między nimi jako ta sama osoba. Aplikacja trzyma
 wszystkie tablice otwarte obok siebie, więc po powrocie każda jest tam, gdzie została, a zmiana na jednej
 zaznacza „nowe” na drugiej. „Od nowa” zaczyna wszystkie naraz, bo mają wspólne sprawy.
 
@@ -42,6 +46,18 @@ których druga tablica jeszcze nie ma. Tablica, do której można wejść, dodaj
 
 - `openPlace`: otwiera tę rzecz albo wypełniony formularz, gdy jej nie ma
 - `describePlace`: jedno zdanie o niej dla drugiej tablicy
+
+## Pulpit
+
+Każda osoba podaje w `dashboard` swój `Dashboard`: zadania od najpilniejszego i najważniejsze liczby. Skróty do
+zakładek dodaje ramka. Osoba z kilku tablic ma jeden pulpit, na którym jest wszystko razem.
+
+## Demo
+
+`Demo` to lista kroków `DemoStep`: czyimi oczami patrzymy, co pokazać (`show`) i co się dzieje, zanim pokażemy
+następny krok (`finish`). Każda tablica opisuje swoją część w `lib/demo.dart`, a `app/lib/sale_demo.dart` składa je
+w całość. Przed każdym krokiem tablice ruszają od pustych i powtarzają wcześniejsze kroki, więc `Wstecz` i klikanie
+w ekrany niczego nie psują.
 
 ## Sprawdzenia
 

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../board_mock.dart';
+import 'demo.dart';
 import 'mock_person.dart';
 import 'mock_session.dart';
 
@@ -21,9 +22,19 @@ class BoardPlace {
 /// Wszystkie tablice, otwarte razem. Ich przebiegi trwają obok siebie, więc osoba przechodzi między
 /// tablicami, nie tracąc miejsca, a zmianę na jednej tablicy widać na drugiej.
 class OpenBoards extends ChangeNotifier {
-  OpenBoards(this.boards);
+  OpenBoards(this.boards, {this.demo});
 
   final List<BoardMock> boards;
+
+  /// Demo, które można odegrać z menu.
+  final Demo? demo;
+
+  /// Brak znaczy, że demo teraz nie trwa.
+  DemoRun? demoRun;
+  bool _isPreparingDemo = false;
+
+  /// Czy widać pulpit osoby, a nie jedną z tablic.
+  bool isAtDashboard = false;
 
   late Map<String, MockSession> _sessions = _startAll();
   late String _currentId = boards.first.id;
@@ -35,12 +46,22 @@ class OpenBoards extends ChangeNotifier {
   BoardMock boardWith(String id) => boards.firstWhere((board) => board.id == id);
   MockSession sessionOf(BoardMock board) => _sessions[board.id]!;
 
-  Map<String, MockSession> _startAll() => {for (final board in boards) board.id: board.start()..boards = this};
+  Map<String, MockSession> _startAll({bool isEmpty = false}) => {
+    for (final board in boards) board.id: (isEmpty ? board.startEmpty() : board.start())..boards = this,
+  };
+
+  /// Osoby, których oczami można teraz oglądać tablicę.
+  List<MockPerson> peopleOn(BoardMock board) => [
+    for (final person in sessionOf(board).presentPeople)
+      if (demoRun?.isInStory(board.id, person.id) ?? true) person,
+  ];
+  MockPerson? _personOn(BoardMock board, String? account) =>
+      account == null ? null : peopleOn(board).where((one) => one.account == account).firstOrNull;
 
   /// Tablice, do których należy ta osoba.
   List<BoardMock> boardsOf(MockPerson person) => [
     for (final board in boards)
-      if (sessionOf(board).personOf(person.account) != null) board,
+      if (_personOn(board, person.account) != null) board,
   ];
 
   bool hasNews(BoardMock board, MockPerson person) {
@@ -52,8 +73,32 @@ class OpenBoards extends ChangeNotifier {
   /// Zdanie o tym, co dzieje się w tym miejscu. Brak znaczy, że tablicy albo rzeczy nie ma.
   String? describe(BoardPlace place) => _sessions[place.boardId]?.describePlace(place.path);
 
-  /// Wejście z rejestru: każdy ogląda tę osobę, którą oglądał ostatnio.
-  void show(String boardId) => _currentId = boardId;
+  /// Adres strony: pulpit jest na początku, a każda tablica pod swoją nazwą.
+  String get address => isAtDashboard ? '/' : '/$_currentId';
+
+  /// Wejście pod adres. Nieznany adres prowadzi na pulpit.
+  void showAddress(String address) {
+    final board = boards.where((one) => '/${one.id}' == address).firstOrNull;
+    isAtDashboard = board == null;
+    _currentId = board?.id ?? _currentId;
+  }
+
+  void openDashboard() {
+    isAtDashboard = true;
+    notifyListeners();
+  }
+
+  /// Przechodzi z pulpitu na tablicę i od razu robi to, co wybrała osoba.
+  void enter(BoardMock board, MockPerson person, {required VoidCallback action}) {
+    final session = sessionOf(board)
+      ..switchTo(person.id)
+      ..goHome();
+    isAtDashboard = false;
+    _currentId = board.id;
+
+    session.run(action);
+    notifyListeners();
+  }
 
   /// Przejście tej samej osoby na inną tablicę.
   void visit(BoardPlace place, MockPerson person) {
@@ -63,13 +108,80 @@ class OpenBoards extends ChangeNotifier {
       session.openPlace(place);
     }
 
+    isAtDashboard = false;
     _currentId = place.boardId;
     notifyListeners();
+  }
+
+  /// Przechodzi na wybraną tablicę. Zostaje ta sama osoba, a gdy jej tam nie ma, ta, którą oglądano ostatnio.
+  void openBoard(BoardMock board, {required MockPerson from}) {
+    final people = peopleOn(board);
+    final lastSeen = sessionOf(board).person;
+    final fallback = people.contains(lastSeen) ? lastSeen : people.first;
+    isAtDashboard = false;
+    lookAs(board, _personOn(board, from.account) ?? fallback);
+  }
+
+  /// Ogląda makietę oczami wybranej osoby: jej pulpit, gdy jest otwarty, albo jej tablicę.
+  void lookAs(BoardMock board, MockPerson person) {
+    sessionOf(board).switchTo(person.id);
+    _currentId = board.id;
+    notifyListeners();
+  }
+
+  bool isOnManyBoards(MockPerson person) => boardsOf(person).length > 1;
+
+  /// Pokazuje krok dema. Wszystko dzieje się od pustych tablic, więc krok wygląda zawsze tak samo,
+  /// nawet gdy ktoś po drodze klikał w ekrany albo się cofnął.
+  void showDemoStep(int index, {bool isPlaying = false}) {
+    final steps = demo!.steps;
+    _sessions = _startAll(isEmpty: true);
+
+    _isPreparingDemo = true;
+    for (final step in steps.take(index)) {
+      final session = _enter(step);
+      if (step.finish case final finish?) {
+        session.run(() => finish(session));
+      }
+    }
+    _enter(steps[index]);
+    isAtDashboard = false;
+    _isPreparingDemo = false;
+
+    demoRun = DemoRun(demo!, index: index, isPlaying: isPlaying);
+    notifyListeners();
+  }
+
+  MockSession _enter(DemoStep step) {
+    final session = _sessions[step.boardId]!..switchTo(step.personId);
+    _currentId = step.boardId;
+    step.show(session);
+    return session;
+  }
+
+  void setDemoPlaying(bool isPlaying) {
+    demoRun!.isPlaying = isPlaying;
+    notifyListeners();
+  }
+
+  /// Kończy demo i wraca na pulpit, do zwykłej makiety z przykładami.
+  void endDemo() {
+    isAtDashboard = true;
+    restart();
+  }
+
+  /// W trakcie przygotowania kroku tablice zmieniają się kilka razy, a pokazać trzeba tylko ostatnią.
+  @override
+  void notifyListeners() {
+    if (!_isPreparingDemo) {
+      super.notifyListeners();
+    }
   }
 
   /// Tablice wiążą wspólne sprawy, dlatego wszystkie zaczynają od nowa. Osoby zostają te same.
   void restart() {
     final personIds = {for (final MapEntry(:key, :value) in _sessions.entries) key: value.person.id};
+    demoRun = null;
     _sessions = _startAll();
 
     for (final MapEntry(:key, :value) in _sessions.entries) {

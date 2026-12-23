@@ -2,11 +2,11 @@ import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' as material;
 import 'package:xboards_mocks_standard/xboards_mocks_standard.dart';
 
-import 'board_route.dart';
-import 'gallery.dart';
+import 'boards_route.dart';
 import 'registry.dart';
+import 'sale_demo.dart';
 
-/// Aplikacja z rejestrem tablic. Makieta ma własny adres, na przykład `#/xnotariat`.
+/// Wszystkie tablice w jednej aplikacji. Zaczyna się od pulpitu osoby, a każda tablica ma własny adres, na przykład `#/xnotariat`.
 class MocksApp extends StatefulWidget {
   const MocksApp({super.key});
 
@@ -15,7 +15,20 @@ class MocksApp extends StatefulWidget {
 }
 
 class _MocksAppState extends State<MocksApp> {
-  final _openBoards = OpenBoards(boards);
+  final _openBoards = OpenBoards(boards, demo: saleDemo);
+
+  /// Pośredniczka pracuje na obu tablicach, więc jej pulpit pokazuje najwięcej.
+  static const _firstAccount = 'julia';
+
+  @override
+  void initState() {
+    super.initState();
+    for (final session in _openBoards.sessions) {
+      if (session.personOf(_firstAccount) case final person?) {
+        session.switchTo(person.id);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -36,14 +49,14 @@ class _MocksAppState extends State<MocksApp> {
         child: material.Material(color: palette.background, child: child),
       );
     },
-    onGenerateRoute: (settings) {
-      final board = boards.where((board) => '/${board.id}' == settings.name).firstOrNull;
-      return PageRouteBuilder(
-        settings: settings,
-        transitionDuration: Duration.zero,
-        reverseTransitionDuration: Duration.zero,
-        pageBuilder: (_, _, _) => board == null ? const Gallery() : BoardRoute(_openBoards, board.id),
-      );
-    },
+    onGenerateInitialRoutes: (address) => [_routeTo(RouteSettings(name: address))],
+    onGenerateRoute: _routeTo,
+  );
+
+  Route<void> _routeTo(RouteSettings settings) => PageRouteBuilder(
+    settings: settings,
+    transitionDuration: Duration.zero,
+    reverseTransitionDuration: Duration.zero,
+    pageBuilder: (_, _, _) => BoardsRoute(_openBoards, settings.name ?? '/'),
   );
 }

@@ -12,6 +12,7 @@ class BoardMock {
     required this.description,
     required this.cover,
     required this.start,
+    required this.startEmpty,
   });
 
   /// Nazwa w adresie, na przykład `xnotariat`.
@@ -26,4 +27,7 @@ class BoardMock {
 
   /// Zaczyna makietę od nowa, z przykładowymi danymi.
   final MockSession Function() start;
+
+  /// Zaczyna bez żadnych przykładów. Tak rusza demo, w którym wszystko powstaje na oczach widza.
+  final MockSession Function() startEmpty;
 }

@@ -1,4 +1,5 @@
 import '../theme/mock_icon.dart';
+import 'dashboard.dart';
 import 'mock_page.dart';
 
 /// Osoba, której oczami ogląda się makietę. Wszystkie osoby pracują na tych samych danych.
@@ -10,8 +11,12 @@ class MockPerson {
     required this.tabs,
     required this.hints,
     required this.sees,
+    required this.dashboard,
     this.account,
+    this.isPresent = _always,
   });
+
+  static bool _always() => true;
 
   final String id;
 
@@ -30,6 +35,12 @@ class MockPerson {
 
   /// Opis tego, co ta osoba widzi, a zmieniają inni. Gdy się zmieni, przy imieniu pojawia się „nowe”.
   final String Function() sees;
+
+  /// Pierwszy ekran tej osoby, dobrany do jej pracy.
+  final Dashboard Function() dashboard;
+
+  /// Czy ta osoba już jest. Na pustej tablicy nie ma na przykład nikogo, kto sprzedaje mieszkanie.
+  final bool Function() isPresent;
 
   bool isSameAs(MockPerson other) => account != null && account == other.account;
 }
