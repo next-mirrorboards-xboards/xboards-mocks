@@ -1,8 +1,9 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xboards_mocks_app/mocks_app.dart';
 import 'package:xboards_mocks_standard/checks.dart';
 import 'package:xboards_mocks_standard/xboards_mocks_standard.dart';
+
+import 'fake_browser.dart';
 
 /// Aplikacja z rejestrem, w której patrzy się oczami jednej osoby.
 class _OpenedApp {
@@ -91,7 +92,7 @@ void main() {
     expect(app.boardId, 'xestates');
     expect(app.session.person.id, 'ania');
 
-    tester.state<NavigatorState>(find.byType(Navigator)).pushReplacementNamed('/xnotariat').ignore();
+    await FakeBrowser.enterAddress(tester, '/xnotariat');
     await tester.pumpAndSettle();
     expect(app.session.person.id, 'ania');
     expect(app.session.boards!.isAtDashboard, isTrue);

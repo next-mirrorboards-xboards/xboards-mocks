@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'mock_message.dart';
 import 'mock_page.dart';
 import 'mock_person.dart';
 import 'open_boards.dart';
+import 'session_place.dart';
 
 /// Przebieg makiety: kto patrzy, co ma otwarte i co wpisuje. Dane tablicy dodaje klasa pochodna.
 abstract class MockSession extends ChangeNotifier {
@@ -45,18 +47,40 @@ abstract class MockSession extends ChangeNotifier {
     final actor = person;
     final sessions = boards?.sessions.toList() ?? [this];
     final before = [for (final one in sessions) one._sights()];
+    final openedBefore = [..._view.opened];
+    final rootDraftBefore = _view.rootDraft;
 
     action();
 
+    final after = [for (final one in sessions) one._sights()];
     for (final (index, session) in sessions.indexed) {
       final isHere = identical(session, this);
-      session._markNews(before[index], (one) => isHere ? one.id == actor.id : one.isSameAs(actor));
+      session._markNews(before[index], after[index], (one) => isHere ? one.id == actor.id : one.isSameAs(actor));
+    }
+
+    final hasChangedData = sessions.indexed.any((one) => !mapEquals(before[one.$1], after[one.$1]));
+    if (hasChangedData) {
+      final view = _views[actor.id]!;
+      _finishClosed(openedBefore, view);
+
+      // Zakładka też może być formularzem. Po wysłaniu wraca się do pustego.
+      if (!identical(view.rootDraft, rootDraftBefore)) {
+        rootDraftBefore.clear();
+      }
     }
     notifyListeners();
   }
 
-  void _markNews(Map<String, String> before, bool Function(MockPerson) isActor) {
-    final after = _sights();
+  /// Formularz zamknięty razem ze zmianą danych jest już załatwiony, więc gest „wstecz” go nie otworzy.
+  void _finishClosed(List<OpenedScreen> openedBefore, _PersonView view) {
+    for (final opened in openedBefore) {
+      if (!view.opened.contains(opened)) {
+        opened.isFinished = true;
+      }
+    }
+  }
+
+  void _markNews(Map<String, String> before, Map<String, String> after, bool Function(MockPerson) isActor) {
     for (final one in people) {
       final isWatching = one.id == _personId;
       if (!isActor(one) && !isWatching && before[one.id] != after[one.id]) {
@@ -91,7 +115,7 @@ abstract class MockSession extends ChangeNotifier {
     if (openScreen is MockMessage) {
       _view.opened.removeLast();
     }
-    _view.opened.add((screen: screen, draft: draft));
+    _view.opened.add(OpenedScreen(screen, draft));
   }
 
   void back() {
@@ -111,9 +135,25 @@ abstract class MockSession extends ChangeNotifier {
 
   void goHome() => openTab(0);
 
+  /// To, co osoba ma teraz przed sobą.
+  SessionPlace get place =>
+      SessionPlace(personId: _personId, tabIndex: tabIndex, rootDraft: _view.rootDraft, opened: [..._view.opened]);
+
+  /// Wraca do miejsca z historii przeglądarki. Od pierwszego załatwionego ekranu nie ma już do czego wracać.
+  void restorePlace(SessionPlace place) {
+    switchTo(place.personId);
+    _view
+      ..tabIndex = place.tabIndex
+      ..rootDraft = place.rootDraft
+      ..opened.clear()
+      ..opened.addAll(place.opened.takeWhile((one) => one.canReturn));
+  }
+
   /// Wraca do pierwszego ekranu innej osoby, na przykład gdy zmieniło się to, co ona ogląda.
   void resetView(String personId) {
-    _views[personId] = _PersonView();
+    final view = _PersonView();
+    _finishClosed(_views[personId]!.opened, view);
+    _views[personId] = view;
     _news.remove(personId);
   }
 
@@ -158,11 +198,9 @@ abstract class MockSession extends ChangeNotifier {
   }
 }
 
-typedef Draft = Map<String, Object?>;
-
 class _PersonView {
   int tabIndex = 0;
-  final List<({MockScreen screen, Draft draft})> opened = [];
+  final List<OpenedScreen> opened = [];
   Draft rootDraft = {};
 }
 

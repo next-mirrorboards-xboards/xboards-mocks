@@ -4,6 +4,7 @@ import '../board_mock.dart';
 import 'demo.dart';
 import 'mock_person.dart';
 import 'mock_session.dart';
+import 'session_place.dart';
 
 /// Miejsce na tablicy, do którego prowadzi inna tablica. Tablice znają tylko swoje nazwy i oznaczenia,
 /// a nie swój kod, więc każda działa także sama.
@@ -17,6 +18,34 @@ class BoardPlace {
 
   /// Dane, których tamta tablica jeszcze nie ma, na przykład treść nowego zgłoszenia.
   final Map<String, String> details;
+}
+
+/// To, co widać w całej makiecie: pulpit osoby albo miejsce na tablicy. Przeglądarka pamięta takie miejsca w historii.
+class VisiblePlace {
+  const VisiblePlace({
+    required this.session,
+    required this.boardId,
+    required this.isAtDashboard,
+    required this.isInDemo,
+    required this.onBoard,
+  });
+
+  /// Przebieg, z którego pochodzi miejsce. Po „Od nowa” i po demie jest już inny.
+  final MockSession session;
+  final String boardId;
+  final bool isAtDashboard;
+  final bool isInDemo;
+  final SessionPlace onBoard;
+
+  bool isSameAs(VisiblePlace other) {
+    if (isInDemo != other.isInDemo || isAtDashboard != other.isAtDashboard || boardId != other.boardId) {
+      return false;
+    }
+    if (isAtDashboard) {
+      return onBoard.personId == other.onBoard.personId;
+    }
+    return identical(session, other.session) && onBoard.isSameAs(other.onBoard);
+  }
 }
 
 /// Wszystkie tablice, otwarte razem. Ich przebiegi trwają obok siebie, więc osoba przechodzi między
@@ -47,7 +76,10 @@ class OpenBoards extends ChangeNotifier {
   MockSession sessionOf(BoardMock board) => _sessions[board.id]!;
 
   Map<String, MockSession> _startAll({bool isEmpty = false}) => {
-    for (final board in boards) board.id: (isEmpty ? board.startEmpty() : board.start())..boards = this,
+    for (final board in boards)
+      board.id: (isEmpty ? board.startEmpty() : board.start())
+        ..boards = this
+        ..addListener(notifyListeners),
   };
 
   /// Osoby, których oczami można teraz oglądać tablicę.
@@ -86,6 +118,38 @@ class OpenBoards extends ChangeNotifier {
       sessionOf(board).switchTo(_personOn(board, person.account)!.id);
       _currentId = board.id;
     }
+  }
+
+  VisiblePlace get place => VisiblePlace(
+    session: session,
+    boardId: _currentId,
+    isAtDashboard: isAtDashboard,
+    isInDemo: demoRun != null,
+    onBoard: session.place,
+  );
+
+  /// Ile razy osoba wróciła przez historię przeglądarki.
+  int returnCount = 0;
+
+  /// Wraca do miejsca z historii przeglądarki. W trakcie dema kończy demo, bo demo samo wybiera miejsca.
+  void restorePlace(VisiblePlace place) {
+    returnCount += 1;
+    if (demoRun != null) {
+      endDemo();
+      return;
+    }
+
+    final session = _sessions[place.boardId]!;
+    final isFromThisRun = identical(session, place.session);
+    if (isFromThisRun) {
+      session.restorePlace(place.onBoard);
+    } else {
+      session.switchTo(place.onBoard.personId);
+    }
+
+    isAtDashboard = place.isAtDashboard || !isFromThisRun;
+    _currentId = place.boardId;
+    notifyListeners();
   }
 
   void openDashboard() {

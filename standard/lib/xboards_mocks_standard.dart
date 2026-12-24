@@ -32,6 +32,7 @@ export 'src/session/mock_person.dart';
 export 'src/session/mock_team.dart';
 export 'src/session/mock_session.dart';
 export 'src/session/open_boards.dart';
+export 'src/session/session_place.dart';
 export 'src/theme/drawing.dart';
 export 'src/theme/mock_icon.dart';
 export 'src/theme/mock_theme.dart';

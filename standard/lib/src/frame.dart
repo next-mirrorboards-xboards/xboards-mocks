@@ -56,33 +56,21 @@ class MockFrame extends StatelessWidget {
     final isAtDashboard = boards.isAtDashboard;
     final layout = FrameLayout.of(MediaQuery.sizeOf(context).width);
 
-    return PopScope(
-      canPop: isAtDashboard,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) {
-          return;
-        }
-        if (session.isAtStart) {
-          boards.openDashboard();
-          return;
-        }
-        session.run(session.back);
-      },
-      child: ColoredBox(
-        color: context.palette.background,
-        child: Column(
-          children: [
-            MocksMenu(layout: layout, onRestart: onRestart),
-            Expanded(
-              child: switch (boards.demoRun) {
-                _ when isAtDashboard => DashboardView(layout: layout),
-                null => MockScreens(layout: layout),
-                final run => DemoStage(run, key: ObjectKey(run), layout: layout),
-              },
-            ),
-            if (boards.demoRun case final run?) DemoPanel(run, layout: layout),
-          ],
-        ),
+    return ColoredBox(
+      color: context.palette.background,
+      child: Column(
+        children: [
+          // Powrót gestem zamyka też okienko z osobami, które należy do menu.
+          MocksMenu(key: ValueKey(boards.returnCount), layout: layout, onRestart: onRestart),
+          Expanded(
+            child: switch (boards.demoRun) {
+              _ when isAtDashboard => DashboardView(layout: layout),
+              null => MockScreens(layout: layout),
+              final run => DemoStage(run, key: ObjectKey(run), layout: layout),
+            },
+          ),
+          if (boards.demoRun case final run?) DemoPanel(run, layout: layout),
+        ],
       ),
     );
   }
@@ -163,7 +151,8 @@ class _PageView extends StatelessWidget {
     final isRoot = identical(screen, session.rootScreen);
 
     final body = CustomScrollView(
-      key: ValueKey((session.person.id, session.depth, screen)),
+      // Zapamiętuje przewinięcie, więc po powrocie lista stoi tam, gdzie była.
+      key: PageStorageKey((session.person.id, session.depth, screen)),
       primary: false,
       slivers: [
         if (page.isMessage)

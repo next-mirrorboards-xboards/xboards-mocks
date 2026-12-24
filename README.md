@@ -52,6 +52,12 @@ których druga tablica jeszcze nie ma. Tablica, do której można wejść, dodaj
 Każda osoba podaje w `dashboard` swój `Dashboard`: zadania od najpilniejszego i najważniejsze liczby. Skróty do
 zakładek dodaje ramka. Osoba z kilku tablic ma jeden pulpit, na którym jest wszystko razem.
 
+## Historia przeglądarki
+
+Każde przejście to osobny wpis w historii, więc gesty „wstecz” i „dalej” w telefonie działają jak na zwykłej stronie,
+a „Wróć” na ekranie cofa tę samą historię. Wysłany formularz i zamknięty komunikat są przy cofaniu pomijane.
+Całe demo to jeden wpis. Po odświeżeniu strony zostaje sam adres tablicy. Robi to `app/lib/browser_history.dart`.
+
 ## Dostęp do tablic
 
 Osoba wchodzi tylko na tablice, na których ma swoje `account`. Pozostałe mają w menu kłódkę, a ich adres prowadzi na
