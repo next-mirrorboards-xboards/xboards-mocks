@@ -47,6 +47,11 @@ których druga tablica jeszcze nie ma. Tablica, do której można wejść, dodaj
 - `openPlace`: otwiera tę rzecz albo wypełniony formularz, gdy jej nie ma
 - `describePlace`: jedno zdanie o niej dla drugiej tablicy
 
+## Osobna opowieść
+
+Tablica z `storyLabel` ma własne osoby i własny początek, na przykład zakładanie konta i firmy. Wchodzi się do niej
+przyciskiem w menu albo wybierając jej osobę. Nie ma jej na przełączniku innych tablic, bo ich osoby do niej nie należą.
+
 ## Pulpit
 
 Każda osoba podaje w `dashboard` swój `Dashboard`: zadania od najpilniejszego i najważniejsze liczby. Skróty do

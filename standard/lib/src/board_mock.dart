@@ -13,6 +13,7 @@ class BoardMock {
     required this.cover,
     required this.start,
     required this.startEmpty,
+    this.storyLabel,
   });
 
   /// Nazwa w adresie, na przykład `xnotariat`.
@@ -30,4 +31,10 @@ class BoardMock {
 
   /// Zaczyna bez żadnych przykładów. Tak rusza demo, w którym wszystko powstaje na oczach widza.
   final MockSession Function() startEmpty;
+
+  /// Osobna opowieść z własnymi osobami. Nie ma jej na przełączniku innych tablic, a na jej przełączniku nie ma ich.
+  /// Napis na przycisku w menu, który ją otwiera. Brak znaczy, że to zwykła tablica.
+  final String? storyLabel;
+
+  bool get isSeparate => storyLabel != null;
 }

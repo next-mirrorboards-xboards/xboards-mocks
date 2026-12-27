@@ -50,6 +50,20 @@ class _MocksMenuState extends State<MocksMenu> {
     child: _bar(context),
   );
 
+  static const _storyLabelWidth = 1300.0;
+
+  Widget? _storyButton(BuildContext context, OpenBoards boards) {
+    final story = boards.story;
+    if (story == null || boards.boards.length == 1) {
+      return null;
+    }
+    final hasLabel = MediaQuery.sizeOf(context).width >= _storyLabelWidth;
+
+    return boards.current.isSeparate
+        ? _StoryButton('Wróć do przykładów', MockIcons.back, boards.leaveStory, hasLabel: hasLabel)
+        : _StoryButton(story.storyLabel!, MockIcons.plus, () => boards.openStory(story), hasLabel: hasLabel);
+  }
+
   Widget _bar(BuildContext context) {
     final boards = MockScope.of(context).boards!;
     final isPhone = widget.layout == FrameLayout.phone;
@@ -59,6 +73,8 @@ class _MocksMenuState extends State<MocksMenu> {
     final demoButton = boards.demo == null || boards.demoRun != null
         ? null
         : _DemoButton(isPhone ? 'Demo' : 'Obejrzyj demo', () => boards.showDemoStep(0, isPlaying: true));
+
+    final storyButton = boards.demoRun != null ? null : _storyButton(context, boards);
 
     return Container(
       decoration: BoxDecoration(
@@ -74,6 +90,7 @@ class _MocksMenuState extends State<MocksMenu> {
                   spacing: 8,
                   children: [
                     Expanded(child: identity),
+                    ?storyButton,
                     ?demoButton,
                   ],
                 ),
@@ -92,14 +109,56 @@ class _MocksMenuState extends State<MocksMenu> {
                     ),
                   ),
                 ),
-                if (places != null) SizedBox(width: widget.layout == FrameLayout.desktop ? 450 : 340, child: places),
+                if (places != null) SizedBox(width: widget.layout == FrameLayout.desktop ? 450 : 320, child: places),
                 Expanded(
-                  child: Align(alignment: Alignment.centerRight, child: demoButton),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    spacing: 8,
+                    children: [
+                      ?storyButton,
+                      if (demoButton != null) Flexible(child: demoButton),
+                    ],
+                  ),
                 ),
               ],
             ),
     );
   }
+}
+
+/// Wejście do osobnej opowieści i powrót z niej. Na węższym oknie zostaje sam znak.
+class _StoryButton extends StatelessWidget {
+  const _StoryButton(this.label, this.icon, this.onPressed, {required this.hasLabel});
+
+  final String label;
+  final MockIcons icon;
+  final VoidCallback onPressed;
+  final bool hasLabel;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onPressed: onPressed,
+    radius: 25,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 50, minWidth: 50),
+      padding: EdgeInsets.symmetric(horizontal: hasLabel ? 16 : 12, vertical: 8),
+      decoration: BoxDecoration(color: context.palette.linen, borderRadius: BorderRadius.circular(25)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          if (hasLabel) ...[
+            MockIcon(icon),
+            Text(
+              label,
+              style: bodyFont(16, weight: FontWeight.w700, color: context.palette.ink, height: 1.2),
+            ),
+          ] else
+            Semantics(label: label, child: MockIcon(icon)),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Bez `open` osoba nie ma tu wstępu.
@@ -120,7 +179,7 @@ class _PlaceSwitch extends StatelessWidget {
 
     final places = <_Place>[
       (label: 'Pulpit', icon: MockIcons.home, hasNews: false, open: boards.openDashboard),
-      for (final board in boards.boards)
+      for (final board in boards.switchBoards)
         (
           label: board.shortName,
           icon: board.icon,
@@ -128,7 +187,7 @@ class _PlaceSwitch extends StatelessWidget {
           open: boards.canOpen(board, session.person) ? () => boards.openBoard(board, from: session.person) : null,
         ),
     ];
-    final currentIndex = boards.isAtDashboard ? 0 : boards.boards.indexOf(boards.current) + 1;
+    final currentIndex = boards.isAtDashboard ? 0 : boards.switchBoards.indexOf(boards.current) + 1;
 
     return Container(
       padding: const EdgeInsets.all(4),

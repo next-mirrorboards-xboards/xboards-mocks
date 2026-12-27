@@ -72,6 +72,10 @@ class OpenBoards extends ChangeNotifier {
   MockSession get session => _sessions[_currentId]!;
   Iterable<MockSession> get sessions => _sessions.values;
 
+  /// Tablice na przełączniku. Osobna opowieść stoi na nim sama.
+  List<BoardMock> get switchBoards =>
+      current.isSeparate ? [current] : boards.where((board) => !board.isSeparate).toList();
+
   BoardMock boardWith(String id) => boards.firstWhere((board) => board.id == id);
   MockSession sessionOf(BoardMock board) => _sessions[board.id]!;
 
@@ -197,6 +201,21 @@ class OpenBoards extends ChangeNotifier {
     sessionOf(board).switchTo(person.id);
     _currentId = board.id;
     notifyListeners();
+  }
+
+  BoardMock? get story => boards.where((board) => board.isSeparate).firstOrNull;
+
+  /// Otwiera osobną opowieść od razu na ekranie jej pierwszej osoby.
+  void openStory(BoardMock board) {
+    isAtDashboard = false;
+    lookAs(board, peopleOn(board).first);
+  }
+
+  /// Wraca z osobnej opowieści na pulpit osoby, której oczami patrzyło się na zwykłe tablice.
+  void leaveStory() {
+    final board = boards.firstWhere((one) => !one.isSeparate);
+    isAtDashboard = true;
+    lookAs(board, sessionOf(board).person);
   }
 
   bool isOnManyBoards(MockPerson person) => boardsOf(person).length > 1;
