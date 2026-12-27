@@ -21,9 +21,9 @@ class DemoStage extends StatefulWidget {
   final DemoRun run;
   final FrameLayout layout;
 
-  static const introTime = Duration(milliseconds: 1300);
-  static const readingTime = Duration(milliseconds: 800);
-  static const resultTime = Duration(milliseconds: 1300);
+  static const introTime = Duration(milliseconds: 2200);
+  static const readingTime = Duration(milliseconds: 2200);
+  static const resultTime = Duration(milliseconds: 2600);
 
   /// Najdłużej, ile może trwać ten krok.
   static Duration timeOf(DemoRun run, MockSession session) =>
@@ -41,9 +41,12 @@ class _DemoStageState extends State<DemoStage> {
   Offset? _finger;
   bool _isPressing = false;
 
-  static const _moveTime = Duration(milliseconds: 420);
-  static const _pressTime = Duration(milliseconds: 180);
-  static const _quickTime = Duration(milliseconds: 160);
+  static const _moveTime = Duration(milliseconds: 750);
+  static const _pressTime = Duration(milliseconds: 300);
+  static const _quickTime = Duration(milliseconds: 350);
+
+  /// Po naciśnięciu, żeby zdążyć zobaczyć, co się zmieniło.
+  static const _lookTime = Duration(milliseconds: 1200);
 
   DemoRun get run => widget.run;
   MockSession get _session => MockScope.of(context);
@@ -131,7 +134,7 @@ class _DemoStageState extends State<DemoStage> {
     if (target == null) {
       return;
     }
-    await _moveTo(target.context, _moveTime * (act.isQuick ? 0.5 : 1));
+    await _moveTo(target.context);
 
     target.showDown(true);
     setState(() => _isPressing = true);
@@ -147,7 +150,7 @@ class _DemoStageState extends State<DemoStage> {
       return;
     }
     target.press();
-    await _wait(act.isQuick ? _quickTime : _moveTime + _pressTime);
+    await _wait(act.isQuick ? _quickTime : _lookTime);
   }
 
   Future<void> _type(DemoType act) async {
@@ -157,7 +160,7 @@ class _DemoStageState extends State<DemoStage> {
       return;
     }
     final name = (field.widget as MockField).name;
-    await _moveTo(field, _moveTime);
+    await _moveTo(field);
 
     for (var length = 1; length <= act.text.length; length += 1) {
       _session.run(() => _session.draft[name] = act.text.substring(0, length));
@@ -167,7 +170,7 @@ class _DemoStageState extends State<DemoStage> {
   }
 
   /// Przewija ekran, żeby było widać cel, i przesuwa nad niego palec.
-  Future<void> _moveTo(BuildContext target, Duration duration) async {
+  Future<void> _moveTo(BuildContext target) async {
     unawaited(Scrollable.ensureVisible(target, alignment: 0.5, duration: _pressTime));
     await _wait(_pressTime + const Duration(milliseconds: 40));
     if (!target.mounted) {
@@ -179,7 +182,7 @@ class _DemoStageState extends State<DemoStage> {
     // Obok środka, żeby palec nie zasłaniał napisu.
     final touched = Offset(box.size.width * 0.74, box.size.height * 0.62);
     setState(() => _finger = box.localToGlobal(touched, ancestor: stage));
-    await _wait(duration);
+    await _wait(_moveTime);
   }
 
   /// Dokładny napis wygrywa z podobnym, a otwarty ekran z listą obok niego.

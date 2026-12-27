@@ -18,7 +18,7 @@ class DemoTap extends DemoAct {
   final bool opensNextStep;
 
   @override
-  Duration get duration => Duration(milliseconds: isQuick ? 750 : 1500);
+  Duration get duration => Duration(milliseconds: isQuick ? 1800 : 2600);
 }
 
 /// Wpisuje tekst w pole z tym podpisem, litera po literze.
@@ -28,8 +28,8 @@ class DemoType extends DemoAct {
   final String label;
   final String text;
 
-  static const letterTime = Duration(milliseconds: 32);
+  static const letterTime = Duration(milliseconds: 55);
 
   @override
-  Duration get duration => const Duration(milliseconds: 900) + letterTime * text.length;
+  Duration get duration => const Duration(milliseconds: 1500) + letterTime * text.length;
 }
