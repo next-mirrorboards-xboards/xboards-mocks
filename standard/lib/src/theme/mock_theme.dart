@@ -21,12 +21,23 @@ extension MockThemeContext on BuildContext {
 
 const _package = 'xboards_mocks_standard';
 
+/// Krój nagłówków. Aplikacja z własnym wyglądem ustawia swój raz, przed pierwszym ekranem.
+abstract final class HeadFont {
+  static String family = 'Gabarito';
+
+  /// Pakiet, w którym leży krój. Brak znaczy, że w samej aplikacji.
+  static String? package = _package;
+
+  /// Jedna grubość dla wszystkich nagłówków. Brak znaczy, że każdy ma swoją.
+  static FontWeight? weight;
+}
+
 TextStyle headFont(double size, {FontWeight weight = FontWeight.w700, Color? color, double height = 1.12}) => TextStyle(
-  package: _package,
-  fontFamily: 'Gabarito',
+  package: HeadFont.package,
+  fontFamily: HeadFont.family,
   fontSize: size,
-  fontWeight: weight,
-  fontVariations: [FontVariation.weight(weight.value.toDouble())],
+  fontWeight: HeadFont.weight ?? weight,
+  fontVariations: [FontVariation.weight((HeadFont.weight ?? weight).value.toDouble())],
   height: height,
   color: color,
 );

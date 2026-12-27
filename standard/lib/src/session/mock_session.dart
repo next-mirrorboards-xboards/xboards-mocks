@@ -6,6 +6,7 @@ import 'mock_page.dart';
 import 'mock_person.dart';
 import 'open_boards.dart';
 import 'session_place.dart';
+import 'x_path.dart';
 
 /// Przebieg makiety: kto patrzy, co ma otwarte i co wpisuje. Dane tablicy dodaje klasa pochodna.
 abstract class MockSession extends ChangeNotifier {
@@ -168,6 +169,9 @@ abstract class MockSession extends ChangeNotifier {
 
   /// Zdanie o tym miejscu dla innej tablicy. Brak znaczy, że takiej rzeczy tu nie ma.
   String? describePlace(String? path) => null;
+
+  /// Polecenia `x` stojące za tym ekranem. Bez ekranu chodzi o pulpit osoby.
+  XPath? xPathOf(MockScreen? screen) => null;
 
   /// Przechodzi na inną tablicę jako ta sama osoba.
   void visit(BoardPlace place) => boards!.visit(place, person);

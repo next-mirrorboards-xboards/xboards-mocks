@@ -1,8 +1,9 @@
 import 'package:flutter/widgets.dart';
 
 /// Kolory makiet: słoneczna żółć, niebieski do działania i spokojne tło. Wersja ciemna jest fioletowa.
+/// Aplikacja z własnym wyglądem podaje własny zestaw, a ekrany tablic zostają te same.
 class Palette {
-  const Palette._({
+  const Palette({
     required this.sun,
     required this.sunDeep,
     required this.sunLight,
@@ -58,7 +59,8 @@ class Palette {
   /// Kolory używane tylko w rysunkach, według nazw z ich zapisu.
   final Map<String, String> scene;
 
-  bool get isDark => identical(this, dark);
+  /// Każdy zestaw poza jasnym leży na ciemnym tle.
+  bool get isDark => !identical(this, light);
 
   Color get info => Color.lerp(card, linen, 0.62)!;
 
@@ -86,7 +88,7 @@ class Palette {
   static const paperBad = Color(0xffffe0da);
   static const paperBadInk = Color(0xff8f1d16);
 
-  static const light = Palette._(
+  static const light = Palette(
     sun: Color(0xffffd45e),
     sunDeep: Color(0xfff5bd2e),
     sunLight: Color(0xffffe395),
@@ -138,7 +140,7 @@ class Palette {
     },
   );
 
-  static const dark = Palette._(
+  static const dark = Palette(
     sun: Color(0xff352c63),
     sunDeep: Color(0xff4a3f82),
     sunLight: Color(0xff54488e),
